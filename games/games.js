@@ -2473,14 +2473,35 @@
   }
 
   function goFull() {
-    var stage = player && player.querySelector('.g-stage');
-    if (!stage) return;
+    var target = player;
+    if (!target) return;
+    var active = document.fullscreenElement || document.webkitFullscreenElement;
+    var request = target.requestFullscreen || target.webkitRequestFullscreen;
+    var exit = document.exitFullscreen || document.webkitExitFullscreen;
+    function failed() { toast('Fullscreen is unavailable in this browser.'); }
     try {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (stage.requestFullscreen) stage.requestFullscreen().catch(function () {});
-      else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
-    } catch (e) { /* не дали — играем как есть */ }
+      var result;
+      if (active) {
+        if (!exit) return failed();
+        result = exit.call(document);
+      } else {
+        if (!request) return failed();
+        result = request.call(target);
+      }
+      if (result && result.catch) result.catch(failed);
+    } catch (e) { failed(); }
   }
+
+  function syncFullscreenButton() {
+    if (!player) return;
+    var button = player.querySelector('[data-full]');
+    if (!button) return;
+    var active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    button.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Fill the screen');
+    button.setAttribute('aria-pressed', String(active));
+  }
+  document.addEventListener('fullscreenchange', syncFullscreenButton);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
   /* Кадр игры гасим раньше, чем убираем: пустой src обрывает звук сразу,
      а удаление узла на части движков оставляет его доигрывать. */
@@ -2739,7 +2760,7 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { if (player) quit(); else shut(); return; }
+    if (e.key === 'Escape') { if (document.fullscreenElement || document.webkitFullscreenElement) return; if (player) quit(); else shut(); return; }
     if (player || open) return;
     var t = e.target;
     if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
