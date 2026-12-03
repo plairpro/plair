@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://plair.pro/sitemap.xml
+Sitemap: https://www.plair.pro/sitemap.xml
