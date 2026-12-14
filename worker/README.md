@@ -109,7 +109,7 @@ npx wrangler d1 execute plair-counts --remote --command "UPDATE users SET banned
 | `POST /duel` `{id, visitor, value}` → `{code}` | ссылка «побей мой рекорд» (`/?g=игра&duel=код`) |
 | `GET /duel/:code` | чей это вызов и какой счёт побить |
 | `POST /verify` `{url}` | «это моя игра»: вход через GitHub (для name.github.io) или код `plair-…` на странице игры / в `plair.txt` |
-| `POST /submit` | заявка на игру; без доказательства авторства и тяжелее 10 МБ — отказ |
+| `POST /submit` | заявка на игру; без доказательства авторства и тяжелее 50 МБ — отказ |
 | `POST /auth/google/token` `{credential}` | вход через Google: паспорт → пропуск |
 | `GET /auth/github?back=…` | вход через GitHub; возвращает на `back` с пропуском |
 | `GET /me` | кто вошёл |

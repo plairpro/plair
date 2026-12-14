@@ -666,7 +666,7 @@
   /* «i» — как всё устроено: сначала для авторов (как добавить игру,
      пределы веса и загрузки, обложка), потом — как упорядочена лента.
      Окно «+» ссылается сюда и умеет вернуться к начатой заявке. */
-  var LIMIT_MB = 10, LIMIT_GOOD_MB = 5, LIMIT_SEC = 10;
+  var LIMIT_MB = 50, LIMIT_GOOD_MB = 5, LIMIT_SEC = 10;
   var SDK_LINE = '&lt;script src=&quot;https://plair.pro/sdk.js&quot;&gt;&lt;/script&gt;';
   var LIMIT_BYTES = LIMIT_MB * 1024 * 1024;
   var draftUrl = '';   // ссылка из «+», пока человек читает правила

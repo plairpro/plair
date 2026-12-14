@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS acts_today (visitor TEXT NOT NULL, game TEXT NOT NULL
 CREATE INDEX IF NOT EXISTS acts_today_day ON acts_today (day);
 
 -- Вес присланной игры (байт), его меряет страница при вставке ссылки.
--- Больше 10 МБ — заявку не принимаем. На старой базе Worker добавит столбец сам.
+-- Больше 50 МБ — заявку не принимаем. На старой базе Worker добавит столбец сам.
 -- ALTER TABLE submissions ADD COLUMN weight INTEGER;
 -- Чем автор доказал, что игра его: github / code / moderator.
 -- ALTER TABLE submissions ADD COLUMN proof TEXT;

@@ -819,7 +819,7 @@ function install(env) {
 const SUBMITS_A_DAY = 5;        // заявок с одного адреса в сутки
 const MAX_PENDING = 300;        // больше в очереди не держим
 const MAX_COVER = 460000;       // символов в обложке data:… (~340 КБ картинки)
-const MAX_WEIGHT = 10 * 1024 * 1024;  // байт: тяжелее игру не принимаем (вес меряет страница)
+const MAX_WEIGHT = 50 * 1024 * 1024;  // байт: тяжелее игру не принимаем (вес меряет страница)
 
 function cleanUrl(v) {
   try {
