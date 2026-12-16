@@ -12,6 +12,10 @@
  */
 (function () {
   'use strict';
+  var I18N = window.PLAIR_I18N;
+  var UI = I18N.t;
+  var genre = I18N.genre;
+  var LOCALE = I18N.lang === 'ru' ? 'ru-RU' : 'en-GB';
 
   /* Кольцо фокуса — только для клавиатуры (то же, что app.js на студии).
      Браузер оставлял зелёную рамку на логотипе и кнопках после мыши и
@@ -69,7 +73,7 @@
     if (g._hay == null) {
       /* aka — прежнее, русское название: «Office» находится и по «офис»,
          «Shift» — по «сдвиг». */
-      g._hay = fold([g.title, g.aka, g.id, (g.tags || []).join(' '), g.blurb, g.by, '@' + g.by].join(' '));
+      g._hay = fold([g.title, g.titleEn, g.titleRu, g.aka, g.id, (g.tags || []).join(' '), (g.tags || []).map(function (tag) { return I18N.genresRu[tag] || tag; }).join(' '), g.blurb, g.blurbEn, g.blurbRu, g.by, '@' + g.by].join(' '));
     }
     return g._hay;
   }
@@ -86,7 +90,7 @@
      Возраста игры в формуле нет намеренно: каталог маленький, и затухание
      по возрасту тут только путало бы. Равный счёт разводим по дате,
      чтобы порядок был устойчивым, а не случайным. */
-  var SORTS = { fresh: 'New', hot: 'Popular' };
+  var SORTS = { fresh: UI("New", "Новые"), hot: UI("Popular", "Популярные") };
   var order = 'fresh';
   try { localStorage.removeItem('plair-order'); } catch (e) {}
 
@@ -280,13 +284,13 @@
         if (r.status === 403 || r.status === 429) {
           return r.json().catch(function () { return {}; }).then(function (j) {
             var e = new Error(/rate limit/i.test(j.message || '')
-              ? 'GitHub is busy right now. Try again in a little while.'
-              : 'GitHub refused the request.');
+              ? UI("GitHub is busy right now. Try again in a little while.", "GitHub сейчас перегружен. Попробуйте чуть позже.")
+              : UI("GitHub refused the request.", "GitHub отклонил запрос."));
             e.limited = /rate limit/i.test(j.message || '') || r.status === 429;
             throw e;
           });
         }
-        if (!r.ok) throw new Error('GitHub answered ' + r.status + '.');
+        if (!r.ok) throw new Error(UI("GitHub answered ", "Ответ GitHub: ") + r.status + '.');
         return r.json();
       })
       .then(function (j) {
@@ -320,23 +324,23 @@
     // «Saved» — третья вкладка, только для вошедших: их избранное.
     if (meUser) kinds.push('saved');
     var sorts = (listView
-        ? '<button class="g-listchip" type="button" data-list-close aria-label="Close this list">' +
-            esc(listView.owner.name) + '&rsquo;s list &middot; ' + listView.ids.length +
+        ? UI("<button class=\"g-listchip\" type=\"button\" data-list-close aria-label=\"Close this list\">", "<button class=\"g-listchip\" type=\"button\" data-list-close aria-label=\"Закрыть список\">") +
+            esc(listView.owner.name) + UI("&rsquo;s list &middot; ", " — список &middot; ") + listView.ids.length +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>'
         : '') +
-      '<div class="g-sort" role="group" aria-label="Order">' +
+      UI("<div class=\"g-sort\" role=\"group\" aria-label=\"Order\">", "<div class=\"g-sort\" role=\"group\" aria-label=\"Порядок\">") +
       kinds.map(function (k) {
         return '<button class="g-sortbtn" type="button" data-order="' + k + '" aria-pressed="' +
-          (!listView && k === viewOrder()) + '">' + (SORTS[k] || 'Saved') + '</button>';
+          (!listView && k === viewOrder()) + '">' + (SORTS[k] || UI("Saved", "Избранное")) + '</button>';
       }).join('') + '</div>' +
       (!listView && viewOrder() === 'saved' && savedList.length
-        ? '<button class="g-listchip is-share" type="button" data-list-share>Share list' +
+        ? UI("<button class=\"g-listchip is-share\" type=\"button\" data-list-share>Share list", "<button class=\"g-listchip is-share\" type=\"button\" data-list-share>Поделиться списком") +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>'
         : '');
     var chips = list.length > 1 ? '<span class="g-div" aria-hidden="true"></span>' +
       list.map(function (t) {
         return '<button class="g-chip" type="button" data-tag="' + esc(t) + '" aria-pressed="' +
-          (t === filter) + '">' + esc(t) + '</button>';
+          (t === filter) + '">' + esc(genre(t)) + '</button>';
       }).join('') : '';
     $('filters').innerHTML = sorts + chips;
   }
@@ -359,7 +363,7 @@
         (g.coverSquare ? '<img class="g-shot g-sq" src="' + esc(g.coverSquare) + '" alt="" loading="lazy" decoding="async">' : '') +
         '<div class="g-veil"></div>' +
         '<button class="g-go" type="button" data-play="' + i + '" ' +
-          'aria-label="Play ' + esc(g.title) + '">' + ICON_PLAY + '</button>' +
+          UI("aria-label=\"Play ", "aria-label=\"Играть: ") + esc(g.title) + '">' + ICON_PLAY + '</button>' +
         /* Подпись свёрнута: на телефоне описание и жанры съедали треть
            экрана, а смотреть пришли на игру. Разворачивается тапом. */
         '<div class="g-info"><h2>' + esc(g.title) + '</h2>' +
@@ -368,10 +372,10 @@
           /* Жанры — все, сколько влезает в строку. Не влезшие прячутся
              под «+N» и показываются вместе с полным описанием. */
           '<div class="g-tags">' + (g.tags || []).map(function (t) {
-            return '<span class="g-tag">' + esc(t) + '</span>';
+            return '<span class="g-tag">' + esc(genre(t)) + '</span>';
           }).join('') +
             '<button class="g-tag g-tag-more" type="button" data-more aria-expanded="false" ' +
-              'aria-label="Show all genres" hidden></button></div>' +
+              UI("aria-label=\"Show all genres\" hidden></button></div>", "aria-label=\"Показать все жанры\" hidden></button></div>") +
           '<div class="g-meta">' +
             '<a class="g-author" href="' + esc(g.byUrl || ('https://github.com/' + g.by)) + '" target="_blank" rel="noopener">@' +
               esc(g.by) + (g.verified ? ICON_VERIFIED : '') + '</a>' +
@@ -544,8 +548,8 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTags);
 
   /* Галочка «автор подтверждён»: игру прислал тот, кто ею владеет. */
-  var ICON_VERIFIED = '<svg class="g-verified" viewBox="0 0 24 24" role="img" aria-label="Verified author">' +
-    '<title>Verified author</title><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.3"/></svg>';
+  var ICON_VERIFIED = UI("<svg class=\"g-verified\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Verified author\">", "<svg class=\"g-verified\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Автор подтверждён\">") +
+    UI("<title>Verified author</title><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m7.5 12.3 3 3 6-6.3\"/></svg>", "<title>Автор подтверждён</title><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m7.5 12.3 3 3 6-6.3\"/></svg>");
 
 
   function renderFeed() {
@@ -558,40 +562,40 @@
         (how !== 'list' || listView.ids.indexOf(g.id) !== -1);
     }).sort(how === 'hot' ? byScore : how === 'saved' ? bySaved : how === 'list' ? byList : byDate);
     if (how === 'list' && !list.length && games.length) {
-      deck.innerHTML = '<div class="g-empty"><h2>This list is empty for now</h2>' +
-        '<p>' + esc(listView.owner.name) + ' has not saved any games yet.</p>' +
-        '<button class="g-link" type="button" data-list-close>See all games</button></div>';
+      deck.innerHTML = UI("<div class=\"g-empty\"><h2>This list is empty for now</h2>", "<div class=\"g-empty\"><h2>В этом списке пока нет игр</h2>") +
+        '<p>' + esc(listView.owner.name) + UI(" has not saved any games yet.</p>", " пока не добавил игры в избранное.</p>") +
+        UI("<button class=\"g-link\" type=\"button\" data-list-close>See all games</button></div>", "<button class=\"g-link\" type=\"button\" data-list-close>Все игры</button></div>");
       return;
     }
     if (how === 'saved' && !list.length && games.length) {
-      deck.innerHTML = '<div class="g-empty"><h2>Nothing saved yet</h2>' +
-        '<p>Tap the bookmark under any game and it lands here &mdash; on every device you sign in on.</p>' +
-        '<button class="g-link" type="button" data-order="fresh">Back to all games</button></div>';
+      deck.innerHTML = UI("<div class=\"g-empty\"><h2>Nothing saved yet</h2>", "<div class=\"g-empty\"><h2>В избранном пока пусто</h2>") +
+        UI("<p>Tap the bookmark under any game and it lands here &mdash; on every device you sign in on.</p>", "<p>Нажмите на закладку под игрой — она появится здесь на всех устройствах, где вы вошли в аккаунт.</p>") +
+        UI("<button class=\"g-link\" type=\"button\" data-order=\"fresh\">Back to all games</button></div>", "<button class=\"g-link\" type=\"button\" data-order=\"fresh\">Ко всем играм</button></div>");
       return;
     }
     if (!games.length) {
-      deck.innerHTML = '<div class="g-empty"><h2>No games yet</h2>' +
-        '<p>The catalogue is empty. Add the first one and it shows up here.</p>' +
+      deck.innerHTML = UI("<div class=\"g-empty\"><h2>No games yet</h2>", "<div class=\"g-empty\"><h2>Пока нет игр</h2>") +
+        UI("<p>The catalogue is empty. Add the first one and it shows up here.</p>", "<p>Каталог пока пуст. Добавьте первую игру — она появится здесь.</p>") +
         '<button class="button" type="button" id="empty-go">' +
-        '<span class="blob" aria-hidden="true"></span><span class="f1">Submit a game</span>' +
-        '<span class="f2" aria-hidden="true">Submit a game<svg viewBox="0 0 24 24">' +
+        UI("<span class=\"blob\" aria-hidden=\"true\"></span><span class=\"f1\">Submit a game</span>", "<span class=\"blob\" aria-hidden=\"true\"></span><span class=\"f1\">Добавить игру</span>") +
+        UI("<span class=\"f2\" aria-hidden=\"true\">Submit a game<svg viewBox=\"0 0 24 24\">", "<span class=\"f2\" aria-hidden=\"true\">Добавить игру<svg viewBox=\"0 0 24 24\">") +
         '<path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
         '</button>' +
         '<p class="g-hint" style="margin-top:14px"><button type="button" id="empty-how" ' +
         'style="border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;' +
-        'text-decoration:underline;text-underline-offset:3px">How to add a game</button></p>' +
+        UI("text-decoration:underline;text-underline-offset:3px\">How to add a game</button></p>", "text-decoration:underline;text-underline-offset:3px\">Как добавить игру</button></p>") +
         '</div>';
       return;
     }
     if (!list.length) {
       var q = query.trim();
       deck.innerHTML = q
-        ? '<div class="g-empty"><h2>Nothing found</h2>' +
-          '<p>No game matches &laquo;' + esc(q) + '&raquo;' +
-          (filter !== 'All' ? ' among &laquo;' + esc(filter) + '&raquo;' : '') + '.</p>' +
-          '<button class="g-link" type="button" data-qclear>Clear the search</button></div>'
-        : '<div class="g-empty"><h2>Nothing here yet</h2>' +
-          '<p>No game is tagged &laquo;' + esc(filter) + '&raquo;.</p></div>';
+        ? UI("<div class=\"g-empty\"><h2>Nothing found</h2>", "<div class=\"g-empty\"><h2>Ничего не найдено</h2>") +
+          UI("<p>No game matches &laquo;", "<p>Нет игр по запросу &laquo;") + esc(q) + '&raquo;' +
+          (filter !== 'All' ? UI(" among &laquo;", " в жанре &laquo;") + esc(genre(filter)) + '&raquo;' : '') + '.</p>' +
+          UI("<button class=\"g-link\" type=\"button\" data-qclear>Clear the search</button></div>", "<button class=\"g-link\" type=\"button\" data-qclear>Очистить поиск</button></div>")
+        : UI("<div class=\"g-empty\"><h2>Nothing here yet</h2>", "<div class=\"g-empty\"><h2>Здесь пока пусто</h2>") +
+          UI("<p>No game is tagged &laquo;", "<p>Пока нет игр в жанре &laquo;") + esc(genre(filter)) + '&raquo;.</p></div>';
       return;
     }
     requestAnimationFrame(fitTags);
@@ -651,7 +655,7 @@
     if (!player) document.body.style.overflow = '';
   }
 
-  var X = '<button class="g-x" type="button" data-close aria-label="Close">' +
+  var X = UI("<button class=\"g-x\" type=\"button\" data-close aria-label=\"Close\">", "<button class=\"g-x\" type=\"button\" data-close aria-label=\"Закрыть\">") +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20"/></svg></button>';
 
   function btn(id, label) {
@@ -687,91 +691,91 @@
     opts = opts || {};
     var ownCode = opts.back ? knownOwnCode() : '';
     setTimeout(function () { try { history.replaceState(history.state, '', HOW_PATH); } catch (e) {} }, 0);
-    sheet('<div class="g-sheet-top"><div><h3>How it works</h3>' +
-      '<p class="g-lede">Small web games by their makers. Tap a cover and play &mdash; nothing to install.</p>' +
-      '<p class="g-hint"><button type="button" class="g-link" data-how-link>Copy link to this guide</button></p></div>' +
+    sheet(UI("<div class=\"g-sheet-top\"><div><h3>How it works</h3>", "<div class=\"g-sheet-top\"><div><h3>Как это работает</h3>") +
+      UI("<p class=\"g-lede\">Small web games by their makers. Tap a cover and play &mdash; nothing to install.</p>", "<p class=\"g-lede\">Небольшие браузерные игры от их авторов. Нажмите на обложку и играйте — без установки.</p>") +
+      UI("<p class=\"g-hint\"><button type=\"button\" class=\"g-link\" data-how-link>Copy link to this guide</button></p></div>", "<p class=\"g-hint\"><button type=\"button\" class=\"g-link\" data-how-link>Скопировать ссылку на инструкцию</button></p></div>") +
       '<span class="g-sp"></span>' + X + '</div>' +
-      (opts.back ? '<p class="g-back-to"><button type="button" class="g-link" data-add-back>&larr; Back to your game</button></p>' : '') +
+      (opts.back ? UI("<p class=\"g-back-to\"><button type=\"button\" class=\"g-link\" data-add-back>&larr; Back to your game</button></p>", "<p class=\"g-back-to\"><button type=\"button\" class=\"g-link\" data-add-back>&larr; Назад к вашей игре</button></p>") : '') +
       '<div class="g-doc">' +
 
-      '<h4>Add your game</h4>' +
+      UI("<h4>Add your game</h4>", "<h4>Добавьте свою игру</h4>") +
       '<ol>' +
-        '<li>Press the green <b>+</b> at the top and paste the link to your game ' +
-          '(for example <code>name.github.io/my-game</code>).</li>' +
-        '<li>Check the title, the line about it and the cover the page found. Change anything you like. ' +
-          '<b>A cover is required</b> &mdash; without one the game cannot be sent.</li>' +
-        '<li>Press <b>Send for review</b>. We look at every game by hand, usually within a day, ' +
-          'and then it appears at the top of the feed.</li>' +
+        UI("<li>Press the green <b>+</b> at the top and paste the link to your game ", "<li>Нажмите зелёный <b>+</b> вверху и вставьте ссылку на свою игру ") +
+          UI("(for example <code>name.github.io/my-game</code>).</li>", "(например, <code>name.github.io/my-game</code>).</li>") +
+        UI("<li>Check the title, the line about it and the cover the page found. Change anything you like. ", "<li>Проверьте название, описание и найденную обложку. При необходимости измените их. ") +
+          UI("<b>A cover is required</b> &mdash; without one the game cannot be sent.</li>", "<b>Обложка обязательна</b> — без неё отправить игру нельзя.</li>") +
+        UI("<li>Press <b>Send for review</b>. We look at every game by hand, usually within a day, ", "<li>Нажмите <b>Отправить на проверку</b>. Мы проверяем каждую игру вручную, обычно в течение дня, ") +
+          UI("and then it appears at the top of the feed.</li>", "после чего она появляется в начале ленты.</li>") +
       '</ol>' +
 
-      '<h4>Show it&rsquo;s yours</h4>' +
-      '<p>Only the author can add a game. The form asks for one of two proofs:</p>' +
+      UI("<h4>Show it&rsquo;s yours</h4>", "<h4>Подтвердите авторство</h4>") +
+      UI("<p>Only the author can add a game. The form asks for one of two proofs:</p>", "<p>Добавить игру может только её автор. Подтвердите авторство одним из двух способов:</p>") +
       '<ul>' +
-        '<li><b>Sign in with GitHub</b> &mdash; if the game is on GitHub Pages (<code>your-name.github.io/&hellip;</code>), ' +
-          'sign in as <code>your-name</code>. For a team page, you need to be a public member of that team.</li>' +
-        '<li><b>Add a code to the game</b> &mdash; works on any hosting. ' +
-          (ownCode ? 'Put this line inside <code>&lt;head&gt;</code> of your <code>index.html</code>:'
-            : 'Paste your game&rsquo;s link in the form to get your own code, then put this line inside ' +
-              '<code>&lt;head&gt;</code> of your <code>index.html</code>:') +
+        UI("<li><b>Sign in with GitHub</b> &mdash; if the game is on GitHub Pages (<code>your-name.github.io/&hellip;</code>), ", "<li><b>Войти через GitHub</b> — если игра размещена на GitHub Pages (<code>your-name.github.io/&hellip;</code>), ") +
+          UI("sign in as <code>your-name</code>. For a team page, you need to be a public member of that team.</li>", "войдите как <code>your-name</code>. Для страницы команды нужно состоять в ней публично.</li>") +
+        UI("<li><b>Add a code to the game</b> &mdash; works on any hosting. ", "<li><b>Добавить код в игру</b> — работает на любом хостинге. ") +
+          (ownCode ? UI("Put this line inside <code>&lt;head&gt;</code> of your <code>index.html</code>:", "Добавьте эту строку в <code>&lt;head&gt;</code> вашего файла <code>index.html</code>:")
+            : UI("Paste your game&rsquo;s link in the form to get your own code, then put this line inside ", "Вставьте ссылку на игру в форму, чтобы получить свой код, затем добавьте строку в ") +
+              UI("<code>&lt;head&gt;</code> of your <code>index.html</code>:", "<code>&lt;head&gt;</code> вашего файла <code>index.html</code>:")) +
           '<div class="g-own-code"><code>' + esc(ownLine(ownCode)) + '</code>' +
-            '<button type="button" class="g-link" data-how-own-copy>Copy</button></div>' +
-          'Or save the code as <code>plair.txt</code> next to <code>index.html</code>. Publish, then press <b>check again</b> in the form.</li>' +
+            UI("<button type=\"button\" class=\"g-link\" data-how-own-copy>Copy</button></div>", "<button type=\"button\" class=\"g-link\" data-how-own-copy>Скопировать</button></div>") +
+          UI("Or save the code as <code>plair.txt</code> next to <code>index.html</code>. Publish, then press <b>check again</b> in the form.</li>", "Или сохраните код в файле <code>plair.txt</code> рядом с <code>index.html</code>. Опубликуйте изменения и нажмите <b>проверить ещё раз</b> в форме.</li>") +
       '</ul>' +
-      '<p class="g-hint">Games added this way show a check mark next to the author&rsquo;s name in the feed.</p>' +
+      UI("<p class=\"g-hint\">Games added this way show a check mark next to the author&rsquo;s name in the feed.</p>", "<p class=\"g-hint\">После подтверждения рядом с именем автора в ленте появится галочка.</p>") +
 
-      '<h4>Limits</h4>' +
+      UI("<h4>Limits</h4>", "<h4>Ограничения</h4>") +
       '<ul>' +
-        '<li><b>Size: up to ' + LIMIT_MB + ' MB.</b> We weigh the game as soon as you paste the link; ' +
-          'a heavier one cannot be sent. Aim for under ' + LIMIT_GOOD_MB + ' MB &mdash; people open the feed ' +
-          'on a phone, on mobile data.</li>' +
-        '<li><b>Loading: playable within ' + LIMIT_SEC + ' seconds</b> on a phone on 4G. ' +
-          'A long loading screen is a reason to send a game back.</li>' +
-        '<li><b>Runs in a browser</b> over https &mdash; no downloads, installers, store links ' +
-          'or sign-up before the first round.</li>' +
-        '<li><b>Works on a phone</b> with touch. Landscape-only or keyboard-only? Say so in the one-line description.</li>' +
-        '<li><b>Yours to publish</b> &mdash; your own game, or one you have the rights to.</li>' +
+        UI("<li><b>Size: up to ", "<li><b>Размер: до ") + LIMIT_MB + UI(" MB.</b> We weigh the game as soon as you paste the link; ", " МБ.</b> Размер проверяется сразу после вставки ссылки; ") +
+          UI("a heavier one cannot be sent. Aim for under ", "игру тяжелее лимита отправить нельзя. Желательно уложиться в ") + LIMIT_GOOD_MB + UI(" MB &mdash; people open the feed ", " МБ — ленту открывают ") +
+          UI("on a phone, on mobile data.</li>", "на телефоне, в том числе через мобильный интернет.</li>") +
+        UI("<li><b>Loading: playable within ", "<li><b>Загрузка: начать играть можно за ") + LIMIT_SEC + UI(" seconds</b> on a phone on 4G. ", " секунд</b> на телефоне с 4G. ") +
+          UI("A long loading screen is a reason to send a game back.</li>", "Долгая загрузка — повод вернуть игру на доработку.</li>") +
+        UI("<li><b>Runs in a browser</b> over https &mdash; no downloads, installers, store links ", "<li><b>Работает в браузере</b> по HTTPS — без скачивания, установщиков, ссылок на магазины ") +
+          UI("or sign-up before the first round.</li>", "и регистрации перед первой партией.</li>") +
+        UI("<li><b>Works on a phone</b> with touch. Landscape-only or keyboard-only? Say so in the one-line description.</li>", "<li><b>Работает на телефоне</b> с сенсорным управлением. Нужна горизонтальная ориентация или клавиатура? Укажите это в описании.</li>") +
+        UI("<li><b>Yours to publish</b> &mdash; your own game, or one you have the rights to.</li>", "<li><b>Есть права на публикацию</b> — это ваша игра или у вас есть права на неё.</li>") +
       '</ul>' +
-      '<p class="g-hint">The size counts every file the game refers to: code, pictures, sounds, models. ' +
-        'To shrink it, save pictures as WebP, sounds as short OGG or MP3, and drop files the game does not use.</p>' +
+      UI("<p class=\"g-hint\">The size counts every file the game refers to: code, pictures, sounds, models. ", "<p class=\"g-hint\">В размер входят все файлы игры: код, изображения, звуки, модели. ") +
+        UI("To shrink it, save pictures as WebP, sounds as short OGG or MP3, and drop files the game does not use.</p>", "Чтобы уменьшить размер, сохраняйте изображения в WebP, звуки — в OGG или MP3 и удаляйте неиспользуемые файлы.</p>") +
 
-      '<h4>Cover &mdash; required</h4>' +
-      '<p>Every game needs a cover: games without one are not accepted for review. ' +
-        'It is also the picture people see when someone shares your game. Put <code>cover.png</code> (or .jpg/.webp) next to your game&rsquo;s <code>index.html</code> and it is ' +
-        'picked up by itself, or upload a picture in the form. Best: upright 9:16, shot <b>inside</b> the game ' +
-        'rather than on the title screen.</p>' +
-      '<p>On a computer or a tablet held sideways the card is square. Add <code>cover-square.jpg</code> ' +
-        '(or .webp/.png, 1:1, at least 1080&times;1080) next to <code>index.html</code> and it is used there; ' +
-        'without it we show the middle of your upright cover.</p>' +
-      '<p class="g-hint">Some games refuse to be embedded. Those open in a separate tab instead &mdash; that is fine.</p>' +
+      UI("<h4>Cover &mdash; required</h4>", "<h4>Обложка — обязательна</h4>") +
+      UI("<p>Every game needs a cover: games without one are not accepted for review. ", "<p>Каждой игре нужна обложка: без неё игра не принимается на проверку. ") +
+        UI("It is also the picture people see when someone shares your game. Put <code>cover.png</code> (or .jpg/.webp) next to your game&rsquo;s <code>index.html</code> and it is ", "Эта же картинка видна при отправке ссылки на игру. Положите <code>cover.png</code> (или .jpg/.webp) рядом с файлом игры <code>index.html</code> — обложка ") +
+        UI("picked up by itself, or upload a picture in the form. Best: upright 9:16, shot <b>inside</b> the game ", "найдётся автоматически. Либо загрузите картинку в форме. Лучше всего — вертикальный кадр 9:16, снятый <b>внутри</b> игры ") +
+        UI("rather than on the title screen.</p>", "во время игры, а не на стартовом экране.</p>") +
+      UI("<p>On a computer or a tablet held sideways the card is square. Add <code>cover-square.jpg</code> ", "<p>На компьютере или планшете в горизонтальной ориентации карточка квадратная. Добавьте <code>cover-square.jpg</code> ") +
+        UI("(or .webp/.png, 1:1, at least 1080&times;1080) next to <code>index.html</code> and it is used there; ", "(или .webp/.png, 1:1, от 1080&times;1080) рядом с <code>index.html</code> — эта обложка будет показана там; ") +
+        UI("without it we show the middle of your upright cover.</p>", "без неё показывается центральная часть вертикальной обложки.</p>") +
+      UI("<p class=\"g-hint\">Some games refuse to be embedded. Those open in a separate tab instead &mdash; that is fine.</p>", "<p class=\"g-hint\">Некоторые игры запрещают встраивание. Они открываются в отдельной вкладке — это допустимо.</p>") +
 
-      '<h4 id="how-scores">Scores and challenges</h4>' +
-      '<p><b>For players.</b> In games that support it, finish a round and your score appears at the top: your best, ' +
-        'your place on the leaderboard and <b>Challenge a friend</b> &mdash; a link that opens the same game with your ' +
-        'score to beat. Scores are saved for players signed in with Google: only your best counts, under your name. ' +
-        'Without signing in you still see the round&rsquo;s score and can challenge a friend. ' +
-        'Obviously faked scores are removed.</p>' +
-      '<p><b>For developers</b> &mdash; optional, two lines. Add the script to <code>&lt;head&gt;</code>, next to the ' +
-        '<code>plair-verify</code> line:</p>' +
-      '<div class="g-own-code"><code>' + SDK_LINE + '</code><button type="button" class="g-link" data-sdk-copy>Copy</button></div>' +
-      '<p>When a round ends, send the score: <code>PLAIR.score(points)</code>. Timed game where less is better? ' +
-        '<code>PLAIR.score(seconds, { lowerIsBetter: true })</code>. Want to show the friend&rsquo;s score in your game? ' +
+      UI("<h4 id=\"how-scores\">Scores and challenges</h4>", "<h4 id=\"how-scores\">Рекорды и вызовы друзьям</h4>") +
+      UI("<p><b>For players.</b> In games that support it, finish a round and your score appears at the top: your best, ", "<p><b>Для игроков.</b> В играх с поддержкой рекордов после партии сверху появятся ваш лучший результат, ") +
+        UI("your place on the leaderboard and <b>Challenge a friend</b> &mdash; a link that opens the same game with your ", "место в таблице и кнопка <b>Вызвать друга</b> — ссылка на ту же игру с вашим ") +
+        UI("score to beat. Scores are saved for players signed in with Google: only your best counts, under your name. ", "результатом, который нужно побить. Рекорды сохраняются после входа через Google: учитывается только лучший результат под вашим именем. ") +
+        UI("Without signing in you still see the round&rsquo;s score and can challenge a friend. ", "Без входа вы тоже видите результат партии и можете вызвать друга. ") +
+        UI("Obviously faked scores are removed.</p>", "Заведомо поддельные результаты удаляются.</p>") +
+      UI("<p><b>For developers</b> &mdash; optional, two lines. Add the script to <code>&lt;head&gt;</code>, next to the ", "<p><b>Для разработчиков</b> — по желанию, две строки. Добавьте скрипт в <code>&lt;head&gt;</code> рядом со строкой ") +
+        UI("<code>plair-verify</code> line:</p>", "<code>plair-verify</code>:</p>") +
+      '<div class="g-own-code"><code>' + SDK_LINE + UI("</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Copy</button></div>", "</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Скопировать</button></div>") +
+      UI("<p>When a round ends, send the score: <code>PLAIR.score(points)</code>. Timed game where less is better? ", "<p>В конце партии передайте результат: <code>PLAIR.score(points)</code>. Игра на время, где меньше — лучше? ") +
+        UI("<code>PLAIR.score(seconds, { lowerIsBetter: true })</code>. Want to show the friend&rsquo;s score in your game? ", "<code>PLAIR.score(seconds, { lowerIsBetter: true })</code>. Хотите показать результат друга внутри игры? ") +
         '<code>PLAIR.onChallenge(c =&gt; &hellip; c.score, c.name)</code>.</p>' +
-      '<p class="g-hint">Outside the feed the script does nothing and breaks nothing. It sends only the score you pass, ' +
-        'nothing about the player. Check it with <b>Try it in the player</b> in the form: you will see ' +
-        '&ldquo;PLAIR SDK connected&rdquo;.</p>' +
-      (opts.back ? '' : '<p><button type="button" class="g-link" data-add-open>Add a game</button></p>') +
+      UI("<p class=\"g-hint\">Outside the feed the script does nothing and breaks nothing. It sends only the score you pass, ", "<p class=\"g-hint\">Вне ленты скрипт ничего не делает и не мешает игре. Он передаёт только указанный результат, ") +
+        UI("nothing about the player. Check it with <b>Try it in the player</b> in the form: you will see ", "без сведений об игроке. Проверьте подключение кнопкой <b>Открыть в плеере</b> в форме: появится сообщение ") +
+        UI("&ldquo;PLAIR SDK connected&rdquo;.</p>", "&ldquo;PLAIR SDK подключён&rdquo;.</p>") +
+      (opts.back ? '' : UI("<p><button type=\"button\" class=\"g-link\" data-add-open>Add a game</button></p>", "<p><button type=\"button\" class=\"g-link\" data-add-open>Добавить игру</button></p>")) +
 
-      '<h4>How the feed is ordered</h4>' +
-      '<p><b>New</b> is the default: whatever was added last comes first. ' +
-      '<b>Popular</b> puts first the games people stay in, like, talk about, share and save. ' +
-      'Age does not matter, and reloading the page does not push a game up.</p>' +
+      UI("<h4>How the feed is ordered</h4>", "<h4>Как устроен порядок в ленте</h4>") +
+      UI("<p><b>New</b> is the default: whatever was added last comes first. ", "<p><b>Новые</b> — порядок по умолчанию: недавно добавленные игры идут первыми. ") +
+      UI("<b>Popular</b> puts first the games people stay in, like, talk about, share and save. ", "<b>Популярные</b> поднимает игры, в которые играют дольше, ставят лайки, комментируют, делятся и сохраняют. ") +
+      UI("Age does not matter, and reloading the page does not push a game up.</p>", "Возраст игры не важен, а перезагрузка страницы не поднимает её выше.</p>") +
 
-      '<h4>Who runs this</h4>' +
-      '<p>PLAIR Games is made by PLAIR, a studio that builds games for brands, events and ' +
-        'training. <a href="/studio/">See the studio</a>.</p>' +
+      UI("<h4>Who runs this</h4>", "<h4>Кто делает платформу</h4>") +
+      UI("<p>PLAIR Games is made by PLAIR, a studio that builds games for brands, events and ", "<p>PLAIR Games делает студия PLAIR: разрабатывает игры для брендов, мероприятий и ") +
+        UI("training. <a href=\"/studio/\">See the studio</a>.</p>", "обучения. <a href=\"/studio/\">О студии</a>.</p>") +
 
-      '<p class="g-contact"><button type="button" class="g-link" data-contact>Contact us</button>' +
-        '<a class="g-privacy" href="/privacy/">Privacy</a></p>' +
+      UI("<p class=\"g-contact\"><button type=\"button\" class=\"g-link\" data-contact>Contact us</button>", "<p class=\"g-contact\"><button type=\"button\" class=\"g-link\" data-contact>Связаться с нами</button>") +
+        UI("<a class=\"g-privacy\" href=\"/privacy/\">Privacy</a></p>", "<a class=\"g-privacy\" href=\"/privacy/\">Конфиденциальность</a></p>") +
 
       '</div>');
   }
@@ -861,7 +865,7 @@
 
   function mb(bytes) {
     var v = bytes / 1048576;
-    return (v < 0.1 ? '0.1' : v < 10 ? v.toFixed(1) : String(Math.round(v))) + ' MB';
+    return (v < 0.1 ? '0.1' : v < 10 ? v.toFixed(1) : String(Math.round(v))) + UI(" MB", " МБ");
   }
 
   /* ── связаться ───────────────────────────────────────── */
@@ -887,11 +891,11 @@
     cForm.setAttribute('aria-busy', String(on));
   }
   function cMailBody(d) {
-    return 'Name: ' + d.name + '\nContact: ' + d.contact + '\nSubject: ' + (d.subject || '—') +
-      '\n\nMessage:\n' + d.message;
+    return UI("Name: ", "Имя: ") + d.name + UI("\nContact: ", "\nКонтакт: ") + d.contact + UI("\nSubject: ", "\nТема: ") + (d.subject || '—') +
+      UI("\n\nMessage:\n", "\n\nСообщение:\n") + d.message;
   }
   function cMailHref(d) {
-    return 'mailto:' + cMail + '?subject=' + encodeURIComponent(d.subject || 'Message from PLAIR Games') +
+    return 'mailto:' + cMail + '?subject=' + encodeURIComponent(d.subject || UI("Message from PLAIR Games", "Сообщение с PLAIR Games")) +
       '&body=' + encodeURIComponent(cMailBody(d));
   }
   function cSend(d) {
@@ -920,8 +924,8 @@
   }
 
   if (cDialog) {
-    if (!cTg && !cMail) { cStatus.textContent = 'The form is not taking messages yet.'; cSubmit.disabled = true; }
-    else if (!cTg) cStatus.textContent = 'Your mail app will open with the message filled in.';
+    if (!cTg && !cMail) { cStatus.textContent = UI("The form is not taking messages yet.", "Форма пока не принимает сообщения."); cSubmit.disabled = true; }
+    else if (!cTg) cStatus.textContent = UI("Your mail app will open with the message filled in.", "Откроется почтовое приложение с готовым сообщением.");
     $('contact-close').addEventListener('click', function () { cDialog.close(); });
     cDialog.addEventListener('click', function (ev) { if (!ev.target.closest('.contact-inner')) cDialog.close(); });
     cDialog.addEventListener('close', function () { document.documentElement.style.overflow = ''; });
@@ -938,14 +942,14 @@
       });
       if (d._gotcha) return;
       if (!d.name || !d.message) {
-        cStatus.textContent = 'Please add your name and a message.';
+        cStatus.textContent = UI("Please add your name and a message.", "Укажите имя и напишите сообщение.");
         cStatus.className = 'form-status error';
         return;
       }
       var ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact) || /^@[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(d.contact) ||
         /^https:\/\/t\.me\/[a-zA-Z][a-zA-Z0-9_]{4,31}\/?$/.test(d.contact);
       if (!ok) {
-        cContact.setCustomValidity('Enter an email or a Telegram @username.');
+        cContact.setCustomValidity(UI("Enter an email or a Telegram @username.", "Укажите email или Telegram в формате @username."));
         cContact.setAttribute('aria-invalid', 'true');
         $('contact-error').hidden = false;
         cContact.reportValidity();
@@ -953,31 +957,31 @@
       }
       if (!cTg) {
         location.href = cMailHref(d);
-        cStatus.textContent = 'Your message is ready — send it from your mail app.';
+        cStatus.textContent = UI("Your message is ready — send it from your mail app.", "Сообщение готово — отправьте его из почтового приложения.");
         return;
       }
-      cSending = true; cSubmit.disabled = true; cLabel('Sending…');
+      cSending = true; cSubmit.disabled = true; cLabel(UI("Sending…", "Отправляем…"));
       cStatus.textContent = ''; cStatus.className = 'form-status';
       cBusy(true);
       var started = Date.now();
       cSend(d).then(function (delivered) {
         if (!delivered) throw new Error('not accepted');
-        cStatus.textContent = 'Thank you! Your message is on its way. We will get back to you soon.';
+        cStatus.textContent = UI("Thank you! Your message is on its way. We will get back to you soon.", "Спасибо! Сообщение отправлено. Скоро ответим.");
         cStatus.className = 'form-status success';
         cForm.reset();
       }).catch(function () {
         // Сообщение не теряется: текст остаётся в форме, рядом — письмо с ним же.
-        cStatus.textContent = 'Could not send it. Your text is still here — try again or ';
+        cStatus.textContent = UI("Could not send it. Your text is still here — try again or ", "Не удалось отправить. Текст сохранён — попробуйте ещё раз или ");
         cStatus.className = 'form-status error';
         if (cMail) {
           var a = document.createElement('a');
-          a.href = cMailHref(d); a.textContent = 'email us';
+          a.href = cMailHref(d); a.textContent = UI("email us", "напишите нам на почту");
           cStatus.appendChild(a);
         }
       }).then(function () {
         return new Promise(function (r) { setTimeout(r, Math.max(0, 900 - (Date.now() - started))); });
       }).then(function () {
-        cBusy(false); cSending = false; cSubmit.disabled = false; cLabel('Send');
+        cBusy(false); cSending = false; cSubmit.disabled = false; cLabel(UI("Send", "Отправить"));
       });
     });
   }
@@ -992,19 +996,19 @@
       if (at) at.scrollIntoView({ block: 'start' });
     }
     if (ev.target.closest && ev.target.closest('[data-sdk-copy]')) {
-      copyText('<script src="https://plair.pro/sdk.js"></' + 'script>').then(function () { toast('Copied'); }, function () {});
+      copyText('<script src="https://plair.pro/sdk.js"></' + 'script>').then(function () { toast(UI("Copied", "Скопировано")); }, function () {});
     }
     var ownCopy = ev.target.closest && ev.target.closest('[data-how-own-copy]');
     if (ownCopy) {
       var text = ownCopy.parentNode.querySelector('code').textContent;
       copyText(text).then(function () {
-        toast(/YOUR-CODE/.test(text) ? 'Copied — swap plair-YOUR-CODE for the code from the form' : 'Copied');
+        toast(/YOUR-CODE/.test(text) ? UI("Copied — swap plair-YOUR-CODE for the code from the form", "Скопировано — замените plair-YOUR-CODE кодом из формы") : UI("Copied", "Скопировано"));
       }, function () {});
     }
     if (ev.target.closest && ev.target.closest('[data-add-back]')) submitSheet({ url: draftUrl });
     if (ev.target.closest && ev.target.closest('[data-add-open]')) submitSheet();
     if (ev.target.closest && ev.target.closest('[data-how-link]')) {
-      copyText(howURL()).then(function () { toast('Link copied'); }, function () { toast(howURL()); });
+      copyText(howURL()).then(function () { toast(UI("Link copied", "Ссылка скопирована")); }, function () { toast(howURL()); });
     }
   });
 
@@ -1070,48 +1074,48 @@
     opts = opts || {};
     picked = [];
     sub = { url: '', cover: '', coverData: '', weight: null, weighing: null, verified: false, code: '' };
-    var s = sheet('<div class="g-sheet-top"><div><h3>Add a game</h3>' +
-        '<p class="g-lede">Paste a link to your game. We fill in the rest &mdash; check it and send. ' +
-        'It goes live after a quick look from us.</p></div>' +
+    var s = sheet(UI("<div class=\"g-sheet-top\"><div><h3>Add a game</h3>", "<div class=\"g-sheet-top\"><div><h3>Добавить игру</h3>") +
+        UI("<p class=\"g-lede\">Paste a link to your game. We fill in the rest &mdash; check it and send. ", "<p class=\"g-lede\">Вставьте ссылку на игру. Мы заполним остальное — проверьте и отправьте. ") +
+        UI("It goes live after a quick look from us.</p></div>", "Игра появится в ленте после проверки.</p></div>") +
         '<span class="g-sp"></span>' + X + '</div>' +
-      '<label class="g-field"><span>Link to the game</span>' +
+      UI("<label class=\"g-field\"><span>Link to the game</span>", "<label class=\"g-field\"><span>Ссылка на игру</span>") +
         '<input id="s-url" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" ' +
         'placeholder="https://name.github.io/your-game/"></label>' +
-      '<p class="g-hint" id="s-url-msg">Any web game that opens in a browser. A GitHub repository link works too.</p>' +
+      UI("<p class=\"g-hint\" id=\"s-url-msg\">Any web game that opens in a browser. A GitHub repository link works too.</p>", "<p class=\"g-hint\" id=\"s-url-msg\">Любая игра, которая открывается в браузере. Подойдёт и ссылка на репозиторий GitHub.</p>") +
       '<p class="g-hint" id="s-weight" hidden></p>' +
-      '<p class="g-hint g-limits">Up to <b>' + LIMIT_MB + ' MB</b> and playable within <b>' + LIMIT_SEC +
-        ' seconds</b> on a phone. <button type="button" class="g-link" data-how-add>How to add a game &mdash; ' +
-        'rules and tips</button></p>' +
+      UI("<p class=\"g-hint g-limits\">Up to <b>", "<p class=\"g-hint g-limits\">До <b>") + LIMIT_MB + UI(" MB</b> and playable within <b>", " МБ</b> и запуск за <b>") + LIMIT_SEC +
+        UI(" seconds</b> on a phone. <button type=\"button\" class=\"g-link\" data-how-add>How to add a game &mdash; ", " секунд</b> на телефоне. <button type=\"button\" class=\"g-link\" data-how-add>Как добавить игру &mdash; ") +
+        UI("rules and tips</button></p>", "правила и советы</button></p>") +
       '<div class="g-sub-more" id="s-more" hidden>' +
         '<div class="g-cov">' +
           '<div class="g-cov-img" id="s-cov" aria-hidden="true"></div>' +
           '<div class="g-cov-side">' +
-            '<label class="g-field"><span>Title</span>' +
-              '<input id="s-title" type="text" maxlength="40" placeholder="Up to 40 characters"></label>' +
-            '<label class="g-field"><span>One line about it</span>' +
-              '<input id="s-blurb" type="text" maxlength="120" placeholder="What the player does"></label>' +
+            UI("<label class=\"g-field\"><span>Title</span>", "<label class=\"g-field\"><span>Название</span>") +
+              UI("<input id=\"s-title\" type=\"text\" maxlength=\"40\" placeholder=\"Up to 40 characters\"></label>", "<input id=\"s-title\" type=\"text\" maxlength=\"40\" placeholder=\"До 40 символов\"></label>") +
+            UI("<label class=\"g-field\"><span>One line about it</span>", "<label class=\"g-field\"><span>Короткое описание</span>") +
+              UI("<input id=\"s-blurb\" type=\"text\" maxlength=\"120\" placeholder=\"What the player does\"></label>", "<input id=\"s-blurb\" type=\"text\" maxlength=\"120\" placeholder=\"Что делает игрок\"></label>") +
           '</div>' +
         '</div>' +
         '<p class="g-hint" id="s-cov-msg"></p>' +
-        '<p class="g-hint"><label class="g-link g-file">Use my own picture' +
+        UI("<p class=\"g-hint\"><label class=\"g-link g-file\">Use my own picture", "<p class=\"g-hint\"><label class=\"g-link g-file\">Загрузить свою картинку") +
           '<input type="file" id="s-file" accept="image/*" hidden></label></p>' +
-        '<div class="g-field"><span>Genres &mdash; up to 5, optional</span><div class="g-pick" id="f-tags">' +
+        UI("<div class=\"g-field\"><span>Genres &mdash; up to 5, optional</span><div class=\"g-pick\" id=\"f-tags\">", "<div class=\"g-field\"><span>Жанры — до 5, необязательно</span><div class=\"g-pick\" id=\"f-tags\">") +
           TAGS.map(function (t) {
             return '<button class="g-chip" type="button" data-pick="' + esc(t) + '" aria-pressed="false">' +
-              esc(t) + '</button>';
+              esc(genre(t)) + '</button>'; 
           }).join('') + '</div></div>' +
-        '<label class="g-field"><span>How to reach you &mdash; optional</span>' +
+        UI("<label class=\"g-field\"><span>How to reach you &mdash; optional</span>", "<label class=\"g-field\"><span>Как с вами связаться — необязательно</span>") +
           '<input id="s-contact" type="text" maxlength="100" autocapitalize="none" ' +
-          'placeholder="Email or Telegram, if we have a question"></label>' +
-        '<div class="g-own" id="s-own"><span class="g-own-h">Show it&rsquo;s yours</span>' +
-          '<div id="s-own-body"><p class="g-hint busy">Checking&hellip;</p></div></div>' +
-        '<div class="g-own"><span class="g-own-h">Scores and challenges &mdash; optional</span>' +
-          '<p class="g-hint">Give players a leaderboard and &ldquo;beat my score&rdquo; links. Add this line to ' +
-            '<code>&lt;head&gt;</code>, next to the line above:</p>' +
-          '<div class="g-own-code"><code>' + SDK_LINE + '</code><button type="button" class="g-link" data-sdk-copy>Copy</button></div>' +
-          '<p class="g-hint">and call <code>PLAIR.score(points)</code> when a round ends. ' +
-            '<button type="button" class="g-link" data-how-add data-how-at="how-scores">How it works</button></p></div>' +
-        btn('s-go', 'Send for review') +
+          UI("placeholder=\"Email or Telegram, if we have a question\"></label>", "placeholder=\"Email или Telegram на случай вопросов\"></label>") +
+        UI("<div class=\"g-own\" id=\"s-own\"><span class=\"g-own-h\">Show it&rsquo;s yours</span>", "<div class=\"g-own\" id=\"s-own\"><span class=\"g-own-h\">Подтвердите авторство</span>") +
+          UI("<div id=\"s-own-body\"><p class=\"g-hint busy\">Checking&hellip;</p></div></div>", "<div id=\"s-own-body\"><p class=\"g-hint busy\">Проверяем&hellip;</p></div></div>") +
+        UI("<div class=\"g-own\"><span class=\"g-own-h\">Scores and challenges &mdash; optional</span>", "<div class=\"g-own\"><span class=\"g-own-h\">Рекорды и вызовы друзьям — необязательно</span>") +
+          UI("<p class=\"g-hint\">Give players a leaderboard and &ldquo;beat my score&rdquo; links. Add this line to ", "<p class=\"g-hint\">Добавьте таблицу рекордов и ссылки «побей мой рекорд». Вставьте эту строку в ") +
+            UI("<code>&lt;head&gt;</code>, next to the line above:</p>", "<code>&lt;head&gt;</code> рядом со строкой выше:</p>") +
+          '<div class="g-own-code"><code>' + SDK_LINE + UI("</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Copy</button></div>", "</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Скопировать</button></div>") +
+          UI("<p class=\"g-hint\">and call <code>PLAIR.score(points)</code> when a round ends. ", "<p class=\"g-hint\">и вызывайте <code>PLAIR.score(points)</code> в конце партии. ") +
+            UI("<button type=\"button\" class=\"g-link\" data-how-add data-how-at=\"how-scores\">How it works</button></p></div>", "<button type=\"button\" class=\"g-link\" data-how-add data-how-at=\"how-scores\">Как это работает</button></p></div>") +
+        btn('s-go', UI("Send for review", "Отправить на проверку")) +
         '<p class="g-hint" id="f-msg"></p>' +
       '</div>');
 
@@ -1143,7 +1147,7 @@
     if (!raw || !raw.trim()) { $('s-more').hidden = true; msg.className = 'g-hint'; return; }
     if (!url) {
       msg.className = 'g-hint bad';
-      msg.textContent = 'That does not look like a web address yet.';
+      msg.textContent = UI("That does not look like a web address yet.", "Это пока не похоже на адрес сайта.");
       return;
     }
     if (url === inspecting) return;
@@ -1152,7 +1156,7 @@
     sub.weight = null; sub.weighing = null; sub.verified = false; sub.code = '';
     drawWeight(null);
     msg.className = 'g-hint busy';
-    msg.textContent = 'Looking at the game…';
+    msg.textContent = UI("Looking at the game…", "Проверяем игру…");
     readPage(url).then(function (pg) {
       if (inspecting !== url || !$('s-more')) return;
       $('s-more').hidden = false;
@@ -1169,14 +1173,14 @@
       }
       if (pg.status === 404) {
         msg.className = 'g-hint bad';
-        msg.textContent = 'Nothing opens at ' + url + '. Check the link — for GitHub, Pages has to be on.';
+        msg.textContent = UI("Nothing opens at ", "Не удалось открыть ") + url + UI(". Check the link — for GitHub, Pages has to be on.", ". Проверьте ссылку — для GitHub нужно включить Pages.");
       } else if (pg.status === 200) {
         msg.className = 'g-hint good';
-        msg.innerHTML = 'Found it. <button type="button" class="g-link" id="s-try">Try it in the player</button>';
+        msg.innerHTML = UI("Found it. <button type=\"button\" class=\"g-link\" id=\"s-try\">Try it in the player</button>", "Игра найдена. <button type=\"button\" class=\"g-link\" id=\"s-try\">Открыть в плеере</button>");
       } else {
         msg.className = 'g-hint';
-        msg.innerHTML = 'This site does not let us peek inside, so fill in the title yourself. ' +
-          '<button type="button" class="g-link" id="s-try">Try it in the player</button>';
+        msg.innerHTML = UI("This site does not let us peek inside, so fill in the title yourself. ", "Сайт не разрешает прочитать страницу. Заполните название вручную. ") +
+          UI("<button type=\"button\" class=\"g-link\" id=\"s-try\">Try it in the player</button>", "<button type=\"button\" class=\"g-link\" id=\"s-try\">Открыть в плеере</button>");
       }
       if (!title.value.trim()) {
         var fallback = (new URL(url).pathname.split('/').filter(Boolean).pop() || '').replace(/[-_]+/g, ' ');
@@ -1184,7 +1188,7 @@
       }
       if (!blurb.value.trim() && pg.blurb) blurb.value = pg.blurb.replace(/\s+/g, ' ').slice(0, 120);
       if (sub.coverData) return;
-      setCover('', 'Looking for a cover…', 'busy');
+      setCover('', UI("Looking for a cover…", "Ищем обложку…"), 'busy');
       // Обложка: cover.* рядом с игрой → картинка для соцсетей → нет.
       var tries = ['cover.webp', 'cover.png', 'cover.jpg', 'cover.jpeg'].map(function (n) { return new URL(n, url).href; });
       if (pg.image) tries.push(pg.image);
@@ -1192,8 +1196,8 @@
         if (inspecting !== url || sub.coverData) return;
         if (i >= tries.length) {
           sub.cover = '';
-          setCover('', 'No cover found, and a cover is required. Put <code>cover.jpg</code> next to the game ' +
-            'or upload a screenshot from inside the game &mdash; upright 9:16 looks best.', 'bad');
+          setCover('', UI("No cover found, and a cover is required. Put <code>cover.jpg</code> next to the game ", "Обложка не найдена, а она обязательна. Положите <code>cover.jpg</code> рядом с игрой ") +
+            UI("or upload a screenshot from inside the game &mdash; upright 9:16 looks best.", "или загрузите игровой скриншот — лучше вертикальный, 9:16."), 'bad');
           syncGo();
           return;
         }
@@ -1201,8 +1205,8 @@
           if (!sz) return next(i + 1);
           sub.cover = tries[i];
           syncGo();
-          setCover(tries[i], 'Cover found by itself.' + (sz.w > sz.h
-            ? ' It is wide, so the feed shows it with soft edges &mdash; an upright 9:16 shot looks best.' : ''), 'good');
+          setCover(tries[i], UI("Cover found by itself.", "Обложка найдена автоматически.") + (sz.w > sz.h
+            ? UI(" It is wide, so the feed shows it with soft edges &mdash; an upright 9:16 shot looks best.", " Она широкая, поэтому по краям будет размытый фон. Лучше использовать вертикальный кадр 9:16.") : ''), 'good');
         });
       })(0);
     });
@@ -1220,7 +1224,7 @@
   function checkOwner(url, retried) {
     var body = $('s-own-body');
     if (!body || !COUNTS) return;
-    body.innerHTML = '<p class="g-hint busy">Checking&hellip;</p>';
+    body.innerHTML = UI("<p class=\"g-hint busy\">Checking&hellip;</p>", "<p class=\"g-hint busy\">Проверяем&hellip;</p>");
     Promise.all([api('/verify', { method: 'POST', body: { url: url } }), loadCfg()]).then(function (r) {
       if (inspecting !== url) return;
       var d = r[0];
@@ -1236,10 +1240,10 @@
       // Код выдаёт наш сервер (он подписан ключом, в браузере его не посчитать).
       // Не дозвонились — так и говорим: чаще всего сервер режет сеть игрока.
       $('s-own-body').innerHTML = '<p class="g-hint bad">' + (er && er.answered
-        ? 'Could not check this link. Make sure it opens the game itself.'
-        : 'Our server did not answer, so we cannot give you the code yet. Your network may be blocking it &mdash; ' +
-          'try another network (Wi&#8209;Fi or mobile data) or a VPN.') +
-        ' <button type="button" class="g-link" data-own-check>Try again</button></p>';
+        ? UI("Could not check this link. Make sure it opens the game itself.", "Не удалось проверить ссылку. Убедитесь, что она открывает саму игру.")
+        : UI("Our server did not answer, so we cannot give you the code yet. Your network may be blocking it &mdash; ", "Сервер не ответил, поэтому код пока недоступен. Возможно, ваша сеть блокирует соединение — ") +
+          UI("try another network (Wi&#8209;Fi or mobile data) or a VPN.", "попробуйте другую сеть (Wi-Fi или мобильный интернет) либо VPN.")) +
+        UI(" <button type=\"button\" class=\"g-link\" data-own-check>Try again</button></p>", " <button type=\"button\" class=\"g-link\" data-own-check>Повторить</button></p>");
     });
   }
 
@@ -1249,24 +1253,24 @@
     syncGo();
     if (d.verified) {
       body.innerHTML = '<p class="g-hint good">' + (d.how === 'github'
-        ? 'Confirmed: you are signed in with GitHub as @' + esc(d.login) + '.'
-        : d.how === 'moderator' ? 'You are a moderator — no proof needed.'
-        : 'Confirmed: the code is on the game page.') + '</p>';
+        ? UI("Confirmed: you are signed in with GitHub as @", "Подтверждено: вы вошли в GitHub как @") + esc(d.login) + '.'
+        : d.how === 'moderator' ? UI("You are a moderator — no proof needed.", "Вы модератор — подтверждение не требуется.")
+        : UI("Confirmed: the code is on the game page.", "Подтверждено: код найден на странице игры.")) + '</p>';
       return;
     }
     var gh = /\.github\.io$/i.test(new URL(url).hostname) && talkCfg &&
       (!!talkCfg.github || (talkCfg.providers || []).indexOf('github') !== -1);
     var line = '<meta name="plair-verify" content="' + d.code + '">';
     body.innerHTML =
-      (gh ? '<p class="g-hint">Game on your own GitHub Pages? Sign in with that GitHub account &mdash; that is all.</p>' +
-        '<button class="g-auth-btn g-own-gh" type="button" data-own-github>' + ICON_GITHUB + 'Sign in with GitHub</button>' +
-        '<p class="g-hint">Or add a code to the game instead:</p>'
-        : '<p class="g-hint">Add this line inside <code>&lt;head&gt;</code> of your game&rsquo;s <code>index.html</code>:</p>') +
+      (gh ? UI("<p class=\"g-hint\">Game on your own GitHub Pages? Sign in with that GitHub account &mdash; that is all.</p>", "<p class=\"g-hint\">Игра на вашем GitHub Pages? Достаточно войти в этот аккаунт GitHub.</p>") +
+        '<button class="g-auth-btn g-own-gh" type="button" data-own-github>' + ICON_GITHUB + UI("Sign in with GitHub</button>", "Войти через GitHub</button>") +
+        UI("<p class=\"g-hint\">Or add a code to the game instead:</p>", "<p class=\"g-hint\">Или добавьте код в игру:</p>")
+        : UI("<p class=\"g-hint\">Add this line inside <code>&lt;head&gt;</code> of your game&rsquo;s <code>index.html</code>:</p>", "<p class=\"g-hint\">Добавьте эту строку в <code>&lt;head&gt;</code> файла игры <code>index.html</code>:</p>")) +
       '<div class="g-own-code"><code>' + esc(line) + '</code>' +
-        '<button type="button" class="g-link" data-own-copy>Copy</button></div>' +
-      '<p class="g-hint">' + (gh ? 'Put it inside <code>&lt;head&gt;</code> of <code>index.html</code>, or save' : 'Or save') +
-        ' a file <code>plair.txt</code> with <code>' + esc(d.code) + '</code> next to it. Publish, wait a minute, then ' +
-        '<button type="button" class="g-link" data-own-check>check again</button>.</p>';
+        UI("<button type=\"button\" class=\"g-link\" data-own-copy>Copy</button></div>", "<button type=\"button\" class=\"g-link\" data-own-copy>Скопировать</button></div>") +
+      '<p class="g-hint">' + (gh ? UI("Put it inside <code>&lt;head&gt;</code> of <code>index.html</code>, or save", "Поместите строку в <code>&lt;head&gt;</code> из <code>index.html</code> или сохраните") : UI("Or save", "Или сохраните")) +
+        UI(" a file <code>plair.txt</code> with <code>", " файл <code>plair.txt</code> с кодом <code>") + esc(d.code) + UI("</code> next to it. Publish, wait a minute, then ", "</code> рядом. Опубликуйте изменения, подождите минуту и ") +
+        UI("<button type=\"button\" class=\"g-link\" data-own-check>check again</button>.</p>", "<button type=\"button\" class=\"g-link\" data-own-check>проверить ещё раз</button>.</p>");
   }
 
   document.addEventListener('click', function (e) {
@@ -1275,7 +1279,7 @@
     if (el.hasAttribute('data-own-check')) { if (sub.url) checkOwner(sub.url); return; }
     if (el.hasAttribute('data-own-copy')) {
       copyText('<meta name="plair-verify" content="' + sub.code + '">')
-        .then(function () { toast('Copied'); }, function () {});
+        .then(function () { toast(UI("Copied", "Скопировано")); }, function () {});
       return;
     }
     if (talkCfg && talkCfg.github === 'device') { githubByCode(); return; }
@@ -1291,29 +1295,29 @@
   function githubByCode() {
     var body = $('s-own-body'), url = sub.url;
     if (!body) return;
-    body.innerHTML = '<p class="g-hint busy">Asking GitHub for a code&hellip;</p>';
+    body.innerHTML = UI("<p class=\"g-hint busy\">Asking GitHub for a code&hellip;</p>", "<p class=\"g-hint busy\">Запрашиваем код у GitHub&hellip;</p>");
     api('/auth/github/device', { method: 'POST' }).then(function (d) {
       if (!d.ok) throw new Error('device');
       ghDev = { handle: d.handle, code: d.code, url: d.url, gap: (d.interval || 5) * 1000, until: Date.now() + d.expires * 1000, for: url };
       if (!$('s-own-body')) return;
       $('s-own-body').innerHTML =
-        '<p class="g-hint">Your GitHub code:</p>' +
+        UI("<p class=\"g-hint\">Your GitHub code:</p>", "<p class=\"g-hint\">Ваш код GitHub:</p>") +
         '<div class="g-own-code g-dev-code"><code>' + esc(d.code) + '</code></div>' +
         '<a class="g-auth-btn g-own-gh" href="' + esc(d.url) + '" target="_blank" rel="noopener" data-dev-open>' +
-          ICON_GITHUB + 'Copy the code and open GitHub</a>' +
-        '<p class="g-hint busy" id="s-dev-msg">Paste the code on GitHub and press Authorize &mdash; this page notices by itself.</p>';
+          ICON_GITHUB + UI("Copy the code and open GitHub</a>", "Скопировать код и открыть GitHub</a>") +
+        UI("<p class=\"g-hint busy\" id=\"s-dev-msg\">Paste the code on GitHub and press Authorize &mdash; this page notices by itself.</p>", "<p class=\"g-hint busy\" id=\"s-dev-msg\">Вставьте код на GitHub и нажмите Authorize — эта страница обновится автоматически.</p>");
       setTimeout(devPoll, ghDev.gap);
     }).catch(function () {
       if (!$('s-own-body')) return;
       drawOwn({ verified: false, code: sub.code }, url);
-      $('s-own-body').insertAdjacentHTML('afterbegin', '<p class="g-hint bad">GitHub did not answer right now ' +
-        '&mdash; try again in a minute, or use the code.</p>');
+      $('s-own-body').insertAdjacentHTML('afterbegin', UI("<p class=\"g-hint bad\">GitHub did not answer right now ", "<p class=\"g-hint bad\">GitHub сейчас не ответил ") +
+        UI("&mdash; try again in a minute, or use the code.</p>", "— попробуйте через минуту или используйте код.</p>"));
     });
   }
   function devPoll() {
     var dv = ghDev;
     if (!dv || !$('s-own-body') || !sub || sub.url !== dv.for) return;
-    if (Date.now() > dv.until) { ghDev = null; devFail('The code expired.'); return; }
+    if (Date.now() > dv.until) { ghDev = null; devFail(UI("The code expired.", "Срок действия кода истёк.")); return; }
     api('/auth/github/poll', { method: 'POST', body: { handle: dv.handle } }).then(function (d) {
       if (ghDev !== dv) return;
       if (d.ok && d.done) {
@@ -1322,24 +1326,24 @@
         try { localStorage.setItem(SESSION_KEY, session); } catch (e) {}
         meUser = d.user;
         drawWho();
-        toast('Signed in with GitHub as @' + (d.user.login || d.user.name));
+        toast(UI("Signed in with GitHub as @", "Вход через GitHub: @") + (d.user.login || d.user.name));
         flushScores();
         checkOwner(dv.for);
         return;
       }
       if (d.ok && d.wait) { if (d.interval) dv.gap = d.interval * 1000; setTimeout(devPoll, dv.gap); return; }
       ghDev = null;
-      devFail(d.why === 'access_denied' ? 'GitHub sign-in was cancelled.' : 'GitHub sign-in did not work.');
+      devFail(d.why === 'access_denied' ? UI("GitHub sign-in was cancelled.", "Вход через GitHub отменён.") : UI("GitHub sign-in did not work.", "Не удалось войти через GitHub."));
     }).catch(function () { setTimeout(devPoll, dv.gap * 2); });
   }
   function devFail(text) {
     var m = $('s-dev-msg');
-    if (m) { m.className = 'g-hint bad'; m.innerHTML = esc(text) + ' <button type="button" class="g-link" data-own-github>Try again</button>'; }
+    if (m) { m.className = 'g-hint bad'; m.innerHTML = esc(text) + UI(" <button type=\"button\" class=\"g-link\" data-own-github>Try again</button>", " <button type=\"button\" class=\"g-link\" data-own-github>Повторить</button>"); }
   }
   document.addEventListener('click', function (e) {
     if (!(e.target.closest && e.target.closest('[data-dev-open]')) || !ghDev) return;
     // Сама ссылка открывает GitHub в новой вкладке; мы только кладём код в буфер.
-    copyText(ghDev.code).then(function () { toast('Code copied — paste it on GitHub'); }, function () {});
+    copyText(ghDev.code).then(function () { toast(UI("Code copied — paste it on GitHub", "Код скопирован — вставьте его на GitHub")); }, function () {});
   });
 
   /* Строка про вес под ссылкой. Тяжелее предела — кнопка отправки гаснет. */
@@ -1349,21 +1353,21 @@
     syncGo();
     if (!w) { el.hidden = true; return; }
     el.hidden = false;
-    if (w === 'busy') { el.className = 'g-hint busy'; el.textContent = 'Weighing the game…'; return; }
+    if (w === 'busy') { el.className = 'g-hint busy'; el.textContent = UI("Weighing the game…", "Проверяем размер игры…"); return; }
     if (w.unknown) {
       el.className = 'g-hint';
-      el.textContent = 'This site does not let us weigh the game from here — we will check its size by hand.';
+      el.textContent = UI("This site does not let us weigh the game from here — we will check its size by hand.", "Сайт не позволяет измерить размер игры — проверим его вручную.");
     } else if (w.over) {
       el.className = 'g-hint bad';
-      el.innerHTML = '<b>Over ' + LIMIT_MB + ' MB</b> (counted at least ' + mb(w.bytes) + '), so it cannot be sent. ' +
-        'Make it lighter &mdash; pictures in WebP, shorter sounds, no unused files &mdash; and paste the link again.';
+      el.innerHTML = UI("<b>Over ", "<b>Больше ") + LIMIT_MB + UI(" MB</b> (counted at least ", " МБ</b> (найдено не меньше ") + mb(w.bytes) + UI("), so it cannot be sent. ", "), поэтому отправка недоступна. ") +
+        UI("Make it lighter &mdash; pictures in WebP, shorter sounds, no unused files &mdash; and paste the link again.", "Уменьшите размер: изображения в WebP, короткие звуки, никаких лишних файлов. Затем вставьте ссылку снова.");
     } else if (w.bytes > LIMIT_GOOD_MB * 1048576) {
       el.className = 'g-hint';
-      el.textContent = 'Size: about ' + mb(w.bytes) + (w.partial ? ' or more' : '') +
-        '. Within the ' + LIMIT_MB + ' MB limit, but a lighter game opens faster on a phone.';
+      el.textContent = UI("Size: about ", "Размер: около ") + mb(w.bytes) + (w.partial ? UI(" or more", " или больше") : '') +
+        UI(". Within the ", ". Лимит: ") + LIMIT_MB + UI(" MB limit, but a lighter game opens faster on a phone.", " МБ, но более лёгкая игра быстрее открывается на телефоне.");
     } else {
       el.className = 'g-hint good';
-      el.textContent = 'Size: about ' + mb(w.bytes) + (w.partial ? ' or more' : '') + ' — fine.';
+      el.textContent = UI("Size: about ", "Размер: около ") + mb(w.bytes) + (w.partial ? UI(" or more", " или больше") : '') + UI(" — fine.", " — подходит.");
     }
   }
 
@@ -1389,39 +1393,39 @@
       }
       sub.coverData = data;
       sub.cover = '';
-      setCover(data, 'Your picture, trimmed to the screen.', 'good');
+      setCover(data, UI("Your picture, trimmed to the screen.", "Ваша картинка, обрезанная под экран."), 'good');
       syncGo();
     };
-    im.onerror = function () { URL.revokeObjectURL(url); setCover('', 'That file is not a picture we can read.', 'bad'); };
+    im.onerror = function () { URL.revokeObjectURL(url); setCover('', UI("That file is not a picture we can read.", "Не удалось прочитать изображение в этом файле."), 'bad'); };
     im.src = url;
   }
 
   function sendGame() {
     var msg = $('f-msg'), go = $('s-go');
     var url = normGameUrl($('s-url').value), title = $('s-title').value.trim();
-    if (!url) { msg.className = 'g-hint bad'; msg.textContent = 'Paste the link to the game first.'; return; }
-    if (!title) { msg.className = 'g-hint bad'; msg.textContent = 'Give the game a title.'; $('s-title').focus(); return; }
-    if (!COUNTS) { msg.className = 'g-hint bad'; msg.textContent = 'Sending is not set up yet.'; return; }
+    if (!url) { msg.className = 'g-hint bad'; msg.textContent = UI("Paste the link to the game first.", "Сначала вставьте ссылку на игру."); return; }
+    if (!title) { msg.className = 'g-hint bad'; msg.textContent = UI("Give the game a title.", "Укажите название игры."); $('s-title').focus(); return; }
+    if (!COUNTS) { msg.className = 'g-hint bad'; msg.textContent = UI("Sending is not set up yet.", "Отправка пока не настроена."); return; }
     go.disabled = true;
     // Вес ещё считается — дожидаемся: без него заявку не шлём.
     if (sub.weighing && !sub.weight) {
-      msg.className = 'g-hint busy'; msg.textContent = 'Weighing the game…';
+      msg.className = 'g-hint busy'; msg.textContent = UI("Weighing the game…", "Проверяем размер игры…");
       sub.weighing.then(function () { go.disabled = false; msg.textContent = ''; sendGame(); });
       return;
     }
     if (sub.weight && sub.weight.over) {
-      msg.className = 'g-hint bad'; msg.textContent = 'The game is over ' + LIMIT_MB + ' MB — make it lighter first.';
+      msg.className = 'g-hint bad'; msg.textContent = UI("The game is over ", "Игра тяжелее ") + LIMIT_MB + UI(" MB — make it lighter first.", " МБ — сначала уменьшите размер.");
       return;
     }
     if (!sub.verified) {
-      msg.className = 'g-hint bad'; msg.textContent = 'Show that the game is yours first — see just above.';
+      msg.className = 'g-hint bad'; msg.textContent = UI("Show that the game is yours first — see just above.", "Сначала подтвердите авторство — блок выше.");
       return;
     }
     if (!sub.cover && !sub.coverData) {
-      msg.className = 'g-hint bad'; msg.textContent = 'Add a cover first — upload a picture from inside the game.';
+      msg.className = 'g-hint bad'; msg.textContent = UI("Add a cover first — upload a picture from inside the game.", "Сначала добавьте обложку — загрузите игровой скриншот.");
       return;
     }
-    msg.className = 'g-hint busy'; msg.textContent = 'Sending…';
+    msg.className = 'g-hint busy'; msg.textContent = UI("Sending…", "Отправляем…");
     api('/submit', { method: 'POST', body: {
       weight: sub.weight && !sub.weight.unknown ? sub.weight.bytes : null,
       url: url, title: title, blurb: $('s-blurb').value.trim(), tags: picked.slice(),
@@ -1432,25 +1436,25 @@
         go.disabled = false;
         if (d.why === 'verify') { sub.verified = false; drawOwn({ verified: false, code: d.code || sub.code }, url); }
         msg.className = 'g-hint bad';
-        msg.textContent = d.why === 'heavy' ? 'The game is over ' + LIMIT_MB + ' MB — make it lighter first.'
-          : d.why === 'verify' ? 'We could not find the code on the game page yet. Publish it and check again.'
-          : d.why === 'cover' ? 'Add a cover first — upload a picture from inside the game.'
-          : d.why === 'day' ? 'That is a lot of games for one day — try again tomorrow.'
-          : d.why === 'busy' ? 'The review queue is full right now. Try again later.'
-          : 'That did not go through. Check the link and the title.';
+        msg.textContent = d.why === 'heavy' ? UI("The game is over ", "Игра тяжелее ") + LIMIT_MB + UI(" MB — make it lighter first.", " МБ — сначала уменьшите размер.")
+          : d.why === 'verify' ? UI("We could not find the code on the game page yet. Publish it and check again.", "Код пока не найден на странице игры. Опубликуйте его и повторите проверку.")
+          : d.why === 'cover' ? UI("Add a cover first — upload a picture from inside the game.", "Сначала добавьте обложку — загрузите игровой скриншот.")
+          : d.why === 'day' ? UI("That is a lot of games for one day — try again tomorrow.", "Достигнут дневной лимит заявок — попробуйте завтра.")
+          : d.why === 'busy' ? UI("The review queue is full right now. Try again later.", "Очередь проверки сейчас заполнена. Попробуйте позже.")
+          : UI("That did not go through. Check the link and the title.", "Не удалось отправить. Проверьте ссылку и название.");
         return;
       }
       var top = open && open.querySelector('.g-sheet');
       if (!top) return;
-      top.innerHTML = '<div class="g-sheet-top"><div><h3>' + (d.duplicate ? 'Already with us' : 'Sent!') + '</h3>' +
+      top.innerHTML = '<div class="g-sheet-top"><div><h3>' + (d.duplicate ? UI("Already with us", "Уже у нас") : UI("Sent!", "Отправлено!")) + '</h3>' +
         '<p class="g-lede">' + (d.duplicate
-          ? (d.status === 'approved' ? 'This game is already in the feed.' : 'This game is already waiting for review.')
-          : 'Thanks. We look at every game by hand, usually within a day. Once it is approved it appears at the top of the feed.') +
+          ? (d.status === 'approved' ? UI("This game is already in the feed.", "Эта игра уже в ленте.") : UI("This game is already waiting for review.", "Эта игра уже ожидает проверки."))
+          : UI("Thanks. We look at every game by hand, usually within a day. Once it is approved it appears at the top of the feed.", "Спасибо! Мы проверяем игры вручную, обычно в течение дня. После одобрения игра появится в начале ленты.")) +
         '</p></div><span class="g-sp"></span>' + X + '</div>' +
-        btn('s-again', 'Add another game');
+        btn('s-again', UI("Add another game", "Добавить ещё игру"));
     }).catch(function () {
       go.disabled = false;
-      msg.className = 'g-hint bad'; msg.textContent = 'No connection. Try again.';
+      msg.className = 'g-hint bad'; msg.textContent = UI("No connection. Try again.", "Нет соединения. Попробуйте ещё раз.");
     });
   }
 
@@ -1461,9 +1465,9 @@
   var pending = 0;
 
   function accountSheet(note) {
-    var s = sheet('<div class="g-sheet-top"><div><h3>' + (meUser ? esc(meUser.name) : 'Your account') + '</h3>' +
-        '<p class="g-lede">' + (meUser ? 'Signed in with Google.' : (note ? esc(note) :
-          'Sign in to comment and keep a list of saved games. Playing, liking and adding games need no account.')) +
+    var s = sheet('<div class="g-sheet-top"><div><h3>' + (meUser ? esc(meUser.name) : UI("Your account", "Ваш аккаунт")) + '</h3>' +
+        '<p class="g-lede">' + (meUser ? UI("Signed in with Google.", "Вы вошли через Google.") : (note ? esc(note) :
+          UI("Sign in to comment and keep a list of saved games. Playing, liking and adding games need no account.", "Войдите, чтобы комментировать и сохранять игры. Играть, ставить лайки и добавлять игры можно без аккаунта."))) +
         '</p></div>' +
         '<span class="g-sp"></span>' + X + '</div>' +
       '<div id="a-body"><p class="g-hint busy">&nbsp;</p></div>');
@@ -1479,21 +1483,21 @@
         if (!$('a-body')) return;
         $('a-body').innerHTML = cfg.providers && cfg.providers.indexOf('google') !== -1
           ? '<div class="g-auth"><div class="g-gbtn" id="a-google"></div></div>' +
-            '<p class="g-hint">We keep only your name and picture. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a></p>'
-          : cfg.offline ? OFFLINE_NOTE : '<p class="g-hint">Signing in opens soon.</p>';
+            UI("<p class=\"g-hint\">We keep only your name and picture. <a href=\"/privacy/\" target=\"_blank\" rel=\"noopener\">Privacy</a></p>", "<p class=\"g-hint\">Мы храним только ваше имя и фото. <a href=\"/privacy/\" target=\"_blank\" rel=\"noopener\">Конфиденциальность</a></p>")
+          : cfg.offline ? OFFLINE_NOTE : UI("<p class=\"g-hint\">Signing in opens soon.</p>", "<p class=\"g-hint\">Вход скоро появится.</p>");
         var gb = $('a-google');
         if (gb) googleButton(gb);
       });
       return;
     }
     body.innerHTML =
-      btn('a-saved', 'My saved games' + (savedList.length ? ' (' + savedList.length + ')' : '')) +
+      btn('a-saved', UI("My saved games", "Мои сохранённые игры") + (savedList.length ? ' (' + savedList.length + ')' : '')) +
       (savedList.length ? '<p class="g-hint" style="text-align:center"><button class="g-link" type="button" data-list-share>' +
-        'Share my list as a link</button></p>' : '') +
-      (meUser.admin ? btn('a-review', 'Review new games' + (pending ? ' (' + pending + ')' : '')) : '') +
+        UI("Share my list as a link</button></p>", "Поделиться списком по ссылке</button></p>") : '') +
+      (meUser.admin ? btn('a-review', UI("Review new games", "Проверить новые игры") + (pending ? ' (' + pending + ')' : '')) : '') +
       '<p class="g-c-me">' +
-        '<button class="g-link" type="button" data-signout>Sign out</button> &middot; ' +
-        '<button class="g-link is-quiet" type="button" data-forget>Delete my comments and account</button></p>';
+        UI("<button class=\"g-link\" type=\"button\" data-signout>Sign out</button> &middot; ", "<button class=\"g-link\" type=\"button\" data-signout>Выйти</button> &middot; ") +
+        UI("<button class=\"g-link is-quiet\" type=\"button\" data-forget>Delete my comments and account</button></p>", "<button class=\"g-link is-quiet\" type=\"button\" data-forget>Удалить мои комментарии и аккаунт</button></p>");
   }
 
   function drawWho() {
@@ -1501,7 +1505,7 @@
     if (!b) return;
     b.innerHTML = meUser ? face(meUser, 'g-who-img') : ICON_USER;
     b.classList.toggle('has-dot', !!(meUser && meUser.admin && pending));
-    b.setAttribute('aria-label', meUser ? 'Signed in as ' + meUser.name : 'Sign in');
+    b.setAttribute('aria-label', meUser ? UI("Signed in as ", "Вы вошли как ") + meUser.name : UI("Sign in", "Войти"));
   }
 
   function loadPending() {
@@ -1518,20 +1522,20 @@
   var review = [];
 
   function reviewSheet() {
-    var s = sheet('<div class="g-sheet-top"><div><h3>New games</h3>' +
-        '<p class="g-lede" id="r-lede">Loading…</p></div><span class="g-sp"></span>' + X + '</div>' +
+    var s = sheet(UI("<div class=\"g-sheet-top\"><div><h3>New games</h3>", "<div class=\"g-sheet-top\"><div><h3>Новые игры</h3>") +
+        UI("<p class=\"g-lede\" id=\"r-lede\">Loading…</p></div><span class=\"g-sp\"></span>", "<p class=\"g-lede\" id=\"r-lede\">Загрузка…</p></div><span class=\"g-sp\"></span>") + X + '</div>' +
       '<div id="r-list"></div>');
     s.querySelector('.g-sheet').classList.add('is-review');
     loadPending().then(function (d) {
       if (!$('r-list')) return;
-      if (!d || !d.ok) { $('r-lede').textContent = 'Only a moderator can see this.'; return; }
+      if (!d || !d.ok) { $('r-lede').textContent = UI("Only a moderator can see this.", "Этот раздел доступен только модератору."); return; }
       review = d.items;
       drawReview(d.total);
     });
   }
 
   function drawReview(total) {
-    $('r-lede').textContent = total ? total + ' waiting. Try each one, then publish or skip.' : 'Nothing waiting. All clear.';
+    $('r-lede').textContent = total ? total + UI(" waiting. Try each one, then publish or skip.", " в очереди. Проверьте каждую игру, затем опубликуйте или отклоните.") : UI("Nothing waiting. All clear.", "Очередь пуста. Всё проверено.");
     $('r-list').innerHTML = review.map(function (it, i) {
       return '<article class="g-rv" data-rv="' + it.id + '">' +
         '<div class="g-rv-img' + (it.cover ? '' : ' is-empty') + '"' +
@@ -1540,15 +1544,15 @@
         '<div class="g-rv-body"><h4>' + esc(it.title) + '</h4>' +
           (it.blurb ? '<p>' + esc(it.blurb) + '</p>' : '') +
           '<p class="g-rv-meta"><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.url.replace(/^https:\/\//, '')) + '</a>' +
-            ' &middot; ' + (it.weight ? mb(it.weight) : 'size unknown') +
-            ' &middot; ' + (it.proof === 'github' ? 'owner: GitHub' : it.proof === 'code' ? 'owner: code on page'
-              : it.proof === 'moderator' ? 'added by a moderator' : 'owner not checked') +
+            ' &middot; ' + (it.weight ? mb(it.weight) : UI("size unknown", "размер неизвестен")) +
+            ' &middot; ' + (it.proof === 'github' ? UI("owner: GitHub", "авторство: GitHub") : it.proof === 'code' ? UI("owner: code on page", "авторство: код на странице")
+              : it.proof === 'moderator' ? UI("added by a moderator", "добавлено модератором") : UI("owner not checked", "авторство не проверено")) +
             (it.contact ? ' &middot; ' + esc(it.contact) : '') +
             (it.tags.length ? ' &middot; ' + esc(it.tags.join(', ')) : '') + '</p>' +
           '<div class="g-rv-acts">' +
-            '<button class="g-link" type="button" data-rv-try="' + i + '">Try</button>' +
-            '<button class="g-c-post" type="button" data-rv-ok="' + it.id + '">Publish</button>' +
-            '<button class="g-link is-quiet" type="button" data-rv-no="' + it.id + '">Skip</button>' +
+            '<button class="g-link" type="button" data-rv-try="' + i + UI("\">Try</button>", "\">Проверить</button>") +
+            '<button class="g-c-post" type="button" data-rv-ok="' + it.id + UI("\">Publish</button>", "\">Опубликовать</button>") +
+            '<button class="g-link is-quiet" type="button" data-rv-no="' + it.id + UI("\">Skip</button>", "\">Отклонить</button>") +
           '</div></div></article>';
     }).join('');
   }
@@ -1561,8 +1565,8 @@
       pending = Math.max(0, pending - 1);
       drawWho();
       if ($('r-list')) drawReview(pending);
-      if (action === 'approve') { toast('Published'); reloadGames(); } else toast('Skipped');
-    }).catch(function () { el.disabled = false; toast('That did not work. Try again.'); });
+      if (action === 'approve') { toast(UI("Published", "Опубликовано")); reloadGames(); } else toast(UI("Skipped", "Отклонено"));
+    }).catch(function () { el.disabled = false; toast(UI("That did not work. Try again.", "Не получилось. Попробуйте ещё раз.")); });
   }
 
   document.addEventListener('click', function (e) {
@@ -1572,7 +1576,7 @@
     if ((el = t.closest('#s-again'))) { submitSheet(); return; }
     if ((el = t.closest('#s-try'))) {
       var u = normGameUrl($('s-url') && $('s-url').value);
-      if (u) play({ id: 'try', title: ($('s-title') && $('s-title').value.trim()) || 'Preview', url: u },
+      if (u) play({ id: 'try', title: ($('s-title') && $('s-title').value.trim()) || UI("Preview", "Предпросмотр"), url: u },
                   { noHash: true, preview: true });
       return;
     }
@@ -1591,16 +1595,16 @@
     if (open && open.querySelector('.is-account')) {
       if (t.closest('[data-signout]')) {
         dropSession(); drawWho(); drawAccount(); loadSaves(); renderFilters(); renderFeed();
-        toast('Signed out'); return;
+        toast(UI("Signed out", "Вы вышли из аккаунта")); return;
       }
       if ((el = t.closest('[data-forget]'))) {
-        twoStep(el, 'Delete everything? Tap again', function () {
+        twoStep(el, UI("Delete everything? Tap again", "Удалить всё? Нажмите ещё раз"), function () {
           el.disabled = true;
           api('/me', { method: 'DELETE' }).then(function (d) {
             if (!d.ok) throw new Error('forget');
             dropSession(); drawWho(); drawAccount(); loadSaves(); renderFilters(); renderFeed();
-            toast('Your comments and account are gone'); loadCounts();
-          }).catch(function () { el.disabled = false; toast('That did not work. Try again.'); });
+            toast(UI("Your comments and account are gone", "Ваши комментарии и аккаунт удалены")); loadCounts();
+          }).catch(function () { el.disabled = false; toast(UI("That did not work. Try again.", "Не получилось. Попробуйте ещё раз.")); });
         });
       }
     }
@@ -1635,7 +1639,7 @@
     var host = /(^|\.)plair\.pro$/.test(location.hostname) ? location.origin : 'https://www.plair.pro';
     return host + '/g/' + encodeURIComponent(g.id) + '/' + (query ? '?' + query : '');
   }
-  function shareText(g) { return g.title + ' — play it on PLAIR Games'; }
+  function shareText(g) { return g.title + UI(" — play it on PLAIR Games", " — играйте на PLAIR Games"); }
 
   function shareHref(net, g) {
     var u = encodeURIComponent(shareURL(g)), t = encodeURIComponent(shareText(g)),
@@ -1657,7 +1661,7 @@
     var g = games[i];
     var items = NETS.map(function (n, k) {
       var icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + BRAND[n[0]] + '"/></svg>';
-      var label = 'Share on ' + n[1];
+      var label = UI("Share on ", "Поделиться в ") + n[1];
       // У Инстаграма нет ссылки «поделиться»: там системное меню или буфер.
       return n[0] === 'instagram'
         ? '<button class="g-sh is-' + n[0] + '" type="button" data-insta="' + i + '" style="--n:' + k + '" ' +
@@ -1666,11 +1670,11 @@
             'style="--n:' + k + '" aria-label="' + label + '" title="' + n[1] + '">' + icon + '</a>';
     }).join('') +
       '<button class="g-sh is-copy" type="button" data-copy="' + i + '" style="--n:' + NETS.length + '" ' +
-        'aria-label="Copy the link" title="Copy the link">' + ICON_LINK + '</button>';
+        UI("aria-label=\"Copy the link\" title=\"Copy the link\">", "aria-label=\"Скопировать ссылку\" title=\"Скопировать ссылку\">") + ICON_LINK + '</button>';
     return '<div class="g-share is-' + where + '">' +
-      '<div class="g-share-list" role="group" aria-label="Share ' + esc(g.title) + '">' + items + '</div>' +
+      UI("<div class=\"g-share-list\" role=\"group\" aria-label=\"Share ", "<div class=\"g-share-list\" role=\"group\" aria-label=\"Поделиться: ") + esc(g.title) + '">' + items + '</div>' +
       '<button class="' + (where === 'bar' ? 'g-x ' : '') + 'g-share-btn" type="button" data-share ' +
-        'aria-expanded="false" aria-label="Share ' + esc(g.title) + '">' + ICON_SHARE + '</button></div>';
+        UI("aria-expanded=\"false\" aria-label=\"Share ", "aria-expanded=\"false\" aria-label=\"Поделиться: ") + esc(g.title) + '">' + ICON_SHARE + '</button></div>';
   }
 
   function closeShares(except) {
@@ -1719,7 +1723,7 @@
         btn.classList.add('is-done');
         setTimeout(function () { btn.innerHTML = ICON_LINK; btn.classList.remove('is-done'); }, 1600);
       }
-      toast(after || 'Link copied');
+      toast(after || UI("Link copied", "Ссылка скопирована"));
     }, function () { toast(shareURL(g)); });
   }
 
@@ -1745,7 +1749,7 @@
       if (navigator.share && matchMedia('(pointer:coarse)').matches) {
         navigator.share({ title: g.title, text: shareText(g), url: shareURL(g) }).catch(function () {});
       } else {
-        copyLink(null, g, 'Link copied — paste it into Instagram');
+        copyLink(null, g, UI("Link copied — paste it into Instagram", "Ссылка скопирована — вставьте её в Instagram"));
         window.open('https://www.instagram.com/', '_blank', 'noopener');
       }
       closeShares();
@@ -1835,19 +1839,19 @@
   }
   document.addEventListener('click', function (e) {
     if (!(e.target.closest && e.target.closest('[data-cfg-retry]'))) return;
-    if ($('a-body')) { $('a-body').innerHTML = '<p class="g-hint busy">Checking&hellip;</p>'; drawAccount(); }
+    if ($('a-body')) { $('a-body').innerHTML = UI("<p class=\"g-hint busy\">Checking&hellip;</p>", "<p class=\"g-hint busy\">Проверяем&hellip;</p>"); drawAccount(); }
     if (talk && talk.s) loadCfg().then(function () { if (talk && talk.s) drawBox(); });
     if (typeof loadCounts === 'function') loadCounts();
   });
-  var OFFLINE_NOTE = '<p class="g-hint bad">Can&rsquo;t reach the PLAIR server from your network right now, ' +
-    'so signing in, likes and comments are off. Try another network (Wi&#8209;Fi or mobile data) or a VPN. ' +
-    '<button type="button" class="g-link" data-cfg-retry>Try again</button></p>';
+  var OFFLINE_NOTE = UI("<p class=\"g-hint bad\">Can&rsquo;t reach the PLAIR server from your network right now, ", "<p class=\"g-hint bad\">Сервер PLAIR сейчас недоступен из вашей сети, ") +
+    UI("so signing in, likes and comments are off. Try another network (Wi&#8209;Fi or mobile data) or a VPN. ", "поэтому вход, лайки и комментарии не работают. Попробуйте другую сеть (Wi-Fi или мобильный интернет) либо VPN. ") +
+    UI("<button type=\"button\" class=\"g-link\" data-cfg-retry>Try again</button></p>", "<button type=\"button\" class=\"g-link\" data-cfg-retry>Повторить</button></p>");
 
   function authToast() {
     if (authNote === 'ok') {
-      loadMe().then(function (u) { if (u) toast('Signed in as ' + u.name); });
-    } else if (authNote === 'cancelled') toast('Sign-in cancelled');
-    else toast('Sign-in did not go through. Try again.');
+      loadMe().then(function (u) { if (u) toast(UI("Signed in as ", "Вы вошли как ") + u.name); });
+    } else if (authNote === 'cancelled') toast(UI("Sign-in cancelled", "Вход отменён"));
+    else toast(UI("Sign-in did not go through. Try again.", "Не удалось войти. Попробуйте ещё раз."));
     authNote = '';
   }
 
@@ -1860,7 +1864,8 @@
     if (n === '') return '';
     n = Number(n) || 0;
     if (n < 1000) return String(n);
-    return (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, '') + 'K';
+    var value = (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, '');
+    return I18N.lang === 'ru' ? value.replace('.', ',') + ' тыс.' : value + 'K';
   }
 
   /* Число рядом со значком: запуски, лайки, комментарии, сохранения.
@@ -1890,14 +1895,14 @@
     if (!COUNTS) return '';
     var g = games[i];
     return '<button class="g-act g-plays" type="button" data-play="' + i + '" ' +
-      'aria-label="Play ' + esc(g.title) + ', ' + compact(shown(g, 'plays')) + ' plays">' + ICON_PLAYS + numHTML(g, 'plays') + '</button>';
+      UI("aria-label=\"Play ", "aria-label=\"Играть: ") + esc(g.title) + ', ' + compact(shown(g, 'plays')) + ' plays">' + ICON_PLAYS + numHTML(g, 'plays') + '</button>';
   }
 
   function talkHTML(i) {
     if (!COUNTS) return '';
     var g = games[i];
     return '<button class="g-act g-talk" type="button" data-talk="' + i + '" ' +
-      'aria-label="Comments on ' + esc(g.title) + '">' + ICON_TALK + numHTML(g, 'comments') + '</button>';
+      UI("aria-label=\"Comments on ", "aria-label=\"Комментарии к игре ") + esc(g.title) + '">' + ICON_TALK + numHTML(g, 'comments') + '</button>';
   }
 
   /* ── лайки ───────────────────────────────────────────── */
@@ -1915,7 +1920,7 @@
     if (!COUNTS) return '';
     var g = games[i], on = !!liked[g.id];
     return '<button class="g-act g-like' + (on ? ' is-on' : '') + '" type="button" data-like="' + i + '" ' +
-      'aria-pressed="' + on + '" aria-label="Like ' + esc(g.title) + '">' + ICON_HEART + numHTML(g, 'likes') + '</button>';
+      'aria-pressed="' + on + UI("\" aria-label=\"Like ", "\" aria-label=\"Нравится: ") + esc(g.title) + '">' + ICON_HEART + numHTML(g, 'likes') + '</button>';
   }
 
   function drawLike(g) {
@@ -1959,7 +1964,7 @@
       g.likes = Math.max(0, (Number(g.likes) || 0) + (on ? -1 : 1));
       saveLiked();
       drawLike(g);
-      toast('No connection — the like did not count');
+      toast(UI("No connection — the like did not count", "Нет соединения — лайк не учтён"));
     });
   }
 
@@ -1972,7 +1977,7 @@
   function openList(code) {
     if (!COUNTS || !/^[A-Za-z0-9]{8,12}$/.test(code)) return Promise.resolve();
     return fetch(COUNTS + '/lists/' + code).then(function (r) { return r.json(); }).then(function (d) {
-      if (!d || !d.ok) { toast('That list is no longer available'); closeList(); return; }
+      if (!d || !d.ok) { toast(UI("That list is no longer available", "Этот список больше недоступен")); closeList(); return; }
       listView = { code: code, owner: d.owner, ids: d.games };
       renderFilters(); renderFeed();
     }).catch(function () {});
@@ -1991,18 +1996,18 @@
   }
 
   function shareMyList(btn) {
-    if (!meUser) { accountSheet('Sign in to save games and share them as a list.'); return; }
+    if (!meUser) { accountSheet(UI("Sign in to save games and share them as a list.", "Войдите, чтобы сохранять игры и делиться подборками.")); return; }
     if (btn) btn.disabled = true;
     api('/lists', { method: 'POST' }).then(function (d) {
       if (!d.ok) throw new Error('list');
       var url = (/(^|\.)plair\.pro$/.test(location.hostname) ? location.origin : 'https://plair.pro') + '/?list=' + d.code;
-      var title = meUser.name + '’s PLAIR list';
+      var title = meUser.name + UI("’s PLAIR list", " — список игр PLAIR");
       if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-        navigator.share({ title: title, text: title + ' — games worth a try', url: url }).catch(function () {});
+        navigator.share({ title: title, text: title + UI(" — games worth a try", " — игры, которые стоит попробовать"), url: url }).catch(function () {});
       } else {
-        copyText(url).then(function () { toast('Link to your list copied'); }, function () { toast(url); });
+        copyText(url).then(function () { toast(UI("Link to your list copied", "Ссылка на ваш список скопирована")); }, function () { toast(url); });
       }
-    }).catch(function () { toast('That did not work. Try again.'); })
+    }).catch(function () { toast(UI("That did not work. Try again.", "Не получилось. Попробуйте ещё раз.")); })
       .then(function () { if (btn) btn.disabled = false; });
   }
 
@@ -2013,7 +2018,7 @@
     if (!COUNTS) return '';
     var g = games[i], on = savedList.indexOf(g.id) !== -1;
     return '<button class="g-act g-save' + (on ? ' is-on' : '') + '" type="button" data-save="' + i + '" ' +
-      'aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from saved' : 'Save') + ' ' + esc(g.title) + '">' +
+      'aria-pressed="' + on + '" aria-label="' + (on ? UI("Remove from saved", "Удалить из избранного") : UI("Save", "Сохранить")) + ' ' + esc(g.title) + '">' +
       ICON_SAVE + numHTML(g, 'saves') + '</button>';
   }
 
@@ -2037,13 +2042,13 @@
   }
 
   function toggleSave(g, btn) {
-    if (!meUser) { accountSheet('Sign in to save games. Your list follows you to any device.'); return; }
+    if (!meUser) { accountSheet(UI("Sign in to save games. Your list follows you to any device.", "Войдите, чтобы сохранять игры. Ваш список будет доступен на любом устройстве.")); return; }
     var on = savedList.indexOf(g.id) === -1;
     if (on) savedList.unshift(g.id); else savedList = savedList.filter(function (x) { return x !== g.id; });
     g.saves = Math.max(0, (Number(g.saves) || 0) + (on ? 1 : -1));
     drawSaves();
     if (on && btn) { btn.classList.remove('is-pop'); void btn.offsetWidth; btn.classList.add('is-pop'); }
-    toast(on ? 'Saved' : 'Removed from saved');
+    toast(on ? UI("Saved", "Сохранено") : UI("Removed from saved", "Удалено из избранного"));
     if (order === 'saved') renderFilters();
     api('/saves', { method: 'POST', body: { game: g.id, on: on } }).then(function (d) {
       if (!d.ok) throw new Error('save');
@@ -2052,7 +2057,7 @@
       if (on) savedList = savedList.filter(function (x) { return x !== g.id; }); else savedList.unshift(g.id);
       g.saves = Math.max(0, (Number(g.saves) || 0) + (on ? -1 : 1));
       drawSaves();
-      toast('No connection — not saved');
+      toast(UI("No connection — not saved", "Нет соединения — не сохранено"));
     });
   }
 
@@ -2062,13 +2067,13 @@
 
   function ago(t) {
     var s = Date.now() / 1000 - t;
-    if (s < 60) return 'now';
-    if (s < 3600) return Math.floor(s / 60) + 'm';
-    if (s < 86400) return Math.floor(s / 3600) + 'h';
-    if (s < 7 * 86400) return Math.floor(s / 86400) + 'd';
+    if (s < 60) return UI('now', 'сейчас');
+    if (s < 3600) return Math.floor(s / 60) + UI('m', ' мин');
+    if (s < 86400) return Math.floor(s / 3600) + UI('h', ' ч');
+    if (s < 7 * 86400) return Math.floor(s / 86400) + UI('d', ' дн');
     var d = new Date(t * 1000), o = { day: 'numeric', month: 'short' };
     if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
-    return d.toLocaleDateString('en-GB', o);
+    return d.toLocaleDateString(LOCALE, o);
   }
 
   function face(u, cls) {
@@ -2085,21 +2090,21 @@
     var when = new Date(c.created * 1000);
     return '<article class="g-c" data-cid="' + c.id + '">' + face(c.user, 'g-c-ava') +
       '<div class="g-c-body"><div class="g-c-head">' + who +
-        '<time datetime="' + when.toISOString() + '" title="' + esc(when.toLocaleString('en-GB')) + '">' +
+        '<time datetime="' + when.toISOString() + '" title="' + esc(when.toLocaleString(LOCALE)) + '">' +
           esc(ago(c.created)) + '</time>' +
-        (c.canDelete ? '<button class="g-c-del" type="button" data-cdel="' + c.id + '">Delete</button>' : '') +
+        (c.canDelete ? '<button class="g-c-del" type="button" data-cdel="' + c.id + UI("\">Delete</button>", "\">Удалить</button>") : '') +
       '</div><p class="g-c-text">' + esc(c.text) + '</p></div></article>';
   }
 
   var talk = null;   // {g, s, before, more}
 
   function talkSheet(g) {
-    var s = sheet('<div class="g-sheet-top"><div><h3>Comments</h3>' +
+    var s = sheet(UI("<div class=\"g-sheet-top\"><div><h3>Comments</h3>", "<div class=\"g-sheet-top\"><div><h3>Комментарии</h3>") +
         '<p class="g-lede">' + esc(g.title) + ' &middot; <span id="c-total">' +
-          (g.comments ? compact(g.comments) : 'none yet') + '</span></p></div>' +
+          (g.comments ? compact(g.comments) : UI("none yet", "пока нет")) + '</span></p></div>' +
         '<span class="g-sp"></span>' + X + '</div>' +
       '<div class="g-cbox" id="c-box"><p class="g-hint busy">&nbsp;</p></div>' +
-      '<div class="g-clist" id="c-list" aria-live="polite"><p class="g-hint busy">Loading&hellip;</p></div>' +
+      UI("<div class=\"g-clist\" id=\"c-list\" aria-live=\"polite\"><p class=\"g-hint busy\">Loading&hellip;</p></div>", "<div class=\"g-clist\" id=\"c-list\" aria-live=\"polite\"><p class=\"g-hint busy\">Загрузка&hellip;</p></div>") +
       '<div id="c-foot"></div>');
     s.querySelector('.g-sheet').classList.add('is-talk');
     talk = { g: g, s: s, before: 0, more: false };
@@ -2117,7 +2122,7 @@
     talk.g.comments = n;
     drawTalk(talk.g);
     var t = talk.s.querySelector('#c-total');
-    if (t) t.textContent = n ? compact(n) + (n === 1 ? ' comment' : ' comments') : 'none yet';
+    if (t) t.textContent = n ? compact(n) + I18N.count(n, 'comment', 'comments', ['комментарий', 'комментария', 'комментариев']) : UI("none yet", "пока нет");
   }
 
   function loadPage(first) {
@@ -2125,7 +2130,7 @@
     if (!t) return;
     var list = t.s.querySelector('#c-list');
     var moreBtn = list.querySelector('[data-cmore]');
-    if (moreBtn) { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; }
+    if (moreBtn) { moreBtn.disabled = true; moreBtn.textContent = UI("Loading…", "Загрузка…"); }
     api('/comments?game=' + encodeURIComponent(t.g.id) + (t.before ? '&before=' + t.before : ''))
       .then(function (d) {
         if (talk !== t) return;
@@ -2134,19 +2139,19 @@
         if (moreBtn) moreBtn.remove();
         setTotal(d.total);
         if (first && !d.comments.length) {
-          list.innerHTML = '<p class="g-c-none">No comments yet. Be the first.</p>';
+          list.innerHTML = UI("<p class=\"g-c-none\">No comments yet. Be the first.</p>", "<p class=\"g-c-none\">Пока нет комментариев. Напишите первым.</p>");
           return;
         }
         list.insertAdjacentHTML('beforeend', d.comments.map(commentHTML).join(''));
         if (d.comments.length) t.before = d.comments[d.comments.length - 1].id;
         if (d.more) list.insertAdjacentHTML('beforeend',
-          '<button class="g-link g-cmore" type="button" data-cmore>Show older</button>');
+          UI("<button class=\"g-link g-cmore\" type=\"button\" data-cmore>Show older</button>", "<button class=\"g-link g-cmore\" type=\"button\" data-cmore>Показать предыдущие</button>"));
       })
       .catch(function () {
         if (talk !== t) return;
-        if (moreBtn) { moreBtn.disabled = false; moreBtn.textContent = 'Show older'; return; }
-        list.innerHTML = '<p class="g-hint bad">Comments would not load. ' +
-          '<button class="g-link" type="button" data-cretry>Try again</button></p>';
+        if (moreBtn) { moreBtn.disabled = false; moreBtn.textContent = UI("Show older", "Показать предыдущие"); return; }
+        list.innerHTML = UI("<p class=\"g-hint bad\">Comments would not load. ", "<p class=\"g-hint bad\">Не удалось загрузить комментарии. ") +
+          UI("<button class=\"g-link\" type=\"button\" data-cretry>Try again</button></p>", "<button class=\"g-link\" type=\"button\" data-cretry>Повторить</button></p>");
       });
   }
 
@@ -2159,13 +2164,13 @@
       var ps = (talkCfg && talkCfg.providers) || [];
       foot.innerHTML = '';
       box.innerHTML = ps.indexOf('google') !== -1
-        ? '<p class="g-c-ask">Sign in to join the conversation.</p><div class="g-auth">' +
+        ? UI("<p class=\"g-c-ask\">Sign in to join the conversation.</p><div class=\"g-auth\">", "<p class=\"g-c-ask\">Войдите, чтобы участвовать в обсуждении.</p><div class=\"g-auth\">") +
           // GitHub — только для авторов, в форме «+»; в комментариях — Google.
           (ps.indexOf('google') !== -1 ? '<div class="g-gbtn" id="c-google"></div>' : '') +
 
-          '</div><p class="g-hint">We only keep your name and picture to show next to what you write. ' +
-          'No email, no password. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a></p>'
-        : talkCfg ? '<p class="g-hint">Commenting opens soon.</p>' : OFFLINE_NOTE;
+          UI("</div><p class=\"g-hint\">We only keep your name and picture to show next to what you write. ", "</div><p class=\"g-hint\">Мы храним только имя и фото, которые отображаются рядом с вашими комментариями. ") +
+          UI("No email, no password. <a href=\"/privacy/\" target=\"_blank\" rel=\"noopener\">Privacy</a></p>", "Без email и пароля. <a href=\"/privacy/\" target=\"_blank\" rel=\"noopener\">Конфиденциальность</a></p>")
+        : talkCfg ? UI("<p class=\"g-hint\">Commenting opens soon.</p>", "<p class=\"g-hint\">Комментарии скоро появятся.</p>") : OFFLINE_NOTE;
       var gb = box.querySelector('#c-google');
       if (gb) googleButton(gb);
       return;
@@ -2174,13 +2179,13 @@
     try { draft = sessionStorage.getItem(draftKey(t.g)) || ''; } catch (e) {}
     box.innerHTML = '<form class="g-cform" id="c-form">' + face(meUser, 'g-c-ava') +
       '<div class="g-cform-main"><textarea id="c-text" rows="1" maxlength="' + max + '" ' +
-        'placeholder="Add a comment&hellip;" aria-label="Your comment">' + esc(draft) + '</textarea>' +
+        UI("placeholder=\"Add a comment&hellip;\" aria-label=\"Your comment\">", "placeholder=\"Напишите комментарий&hellip;\" aria-label=\"Ваш комментарий\">") + esc(draft) + '</textarea>' +
       '<div class="g-cform-row"><span class="g-hint" id="c-msg"></span><span class="g-sp"></span>' +
         '<span class="g-c-count" id="c-count"></span>' +
-        '<button class="g-c-post" type="submit" id="c-post" disabled>Post</button></div></div></form>';
-    foot.innerHTML = '<p class="g-c-me">Signed in as <b>' + esc(meUser.name) + '</b> &middot; ' +
-      '<button class="g-link" type="button" data-signout>Sign out</button> &middot; ' +
-      '<button class="g-link is-quiet" type="button" data-forget>Delete my comments and account</button></p>';
+        UI("<button class=\"g-c-post\" type=\"submit\" id=\"c-post\" disabled>Post</button></div></div></form>", "<button class=\"g-c-post\" type=\"submit\" id=\"c-post\" disabled>Отправить</button></div></div></form>");
+    foot.innerHTML = UI("<p class=\"g-c-me\">Signed in as <b>", "<p class=\"g-c-me\">Вы вошли как <b>") + esc(meUser.name) + '</b> &middot; ' +
+      UI("<button class=\"g-link\" type=\"button\" data-signout>Sign out</button> &middot; ", "<button class=\"g-link\" type=\"button\" data-signout>Выйти</button> &middot; ") +
+      UI("<button class=\"g-link is-quiet\" type=\"button\" data-forget>Delete my comments and account</button></p>", "<button class=\"g-link is-quiet\" type=\"button\" data-forget>Удалить мои комментарии и аккаунт</button></p>");
     var ta = box.querySelector('#c-text');
     ta.addEventListener('input', function () { fitBox(ta, max); });
     ta.addEventListener('keydown', function (e) {
@@ -2224,7 +2229,7 @@
   }
 
   function googleButton(el) {
-    el.innerHTML = '<button class="g-auth-btn" type="button" disabled>' + ICON_GOOGLE + 'Continue with Google</button>';
+    el.innerHTML = '<button class="g-auth-btn" type="button" disabled>' + ICON_GOOGLE + UI("Continue with Google</button>", "Войти через Google</button>");
     loadGIS().then(function () {
       if (!gisReady) {
         google.accounts.id.initialize({
@@ -2235,13 +2240,13 @@
       }
       if (!el.isConnected) return;
       el.innerHTML = '';
-      google.accounts.id.renderButton(el, {
+      google.accounts.id.renderButton(el, { locale: I18N.lang,
         type: 'standard', theme: 'filled_black', shape: 'pill', size: 'large',
         text: 'continue_with', logo_alignment: 'center',
         width: Math.max(200, Math.min(400, Math.floor(el.getBoundingClientRect().width) || 320))
       });
     }).catch(function () {
-      if (el.isConnected) el.innerHTML = '<p class="g-hint bad">Google sign-in would not load. Check the connection and reopen this panel.</p>';
+      if (el.isConnected) el.innerHTML = UI("<p class=\"g-hint bad\">Google sign-in would not load. Check the connection and reopen this panel.</p>", "<p class=\"g-hint bad\">Не удалось загрузить вход через Google. Проверьте соединение и откройте это окно снова.</p>");
     });
   }
 
@@ -2256,17 +2261,17 @@
       if (open && open.querySelector('.is-account')) accountSheet();
       loadPending();
       loadSaves();
-      toast('Signed in as ' + d.user.name);
+      toast(UI("Signed in as ", "Вы вошли как ") + d.user.name);
       setTimeout(flushScores, 1200);
-    }).catch(function () { toast('Sign-in did not go through. Try again.'); });
+    }).catch(function () { toast(UI("Sign-in did not go through. Try again.", "Не удалось войти. Попробуйте ещё раз.")); });
   }
 
   var WHY = {
-    slow: function (d) { return 'One moment — you can post again in ' + (d.wait || 15) + ' s.'; },
-    day: function () { return 'That is the daily limit. See you tomorrow.'; },
-    banned: function () { return 'This account can no longer comment.'; },
-    long: function (d) { return 'Keep it under ' + (d.max || 500) + ' characters.'; },
-    empty: function () { return 'Write something first.'; }
+    slow: function (d) { return UI("One moment — you can post again in ", "Подождите — повторная отправка через ") + (d.wait || 15) + ' s.'; },
+    day: function () { return UI("That is the daily limit. See you tomorrow.", "Достигнут дневной лимит. Приходите завтра."); },
+    banned: function () { return UI("This account can no longer comment.", "Этот аккаунт больше не может оставлять комментарии."); },
+    long: function (d) { return UI("Keep it under ", "Максимум ") + (d.max || 500) + UI(" characters.", " символов."); },
+    empty: function () { return UI("Write something first.", "Сначала напишите комментарий."); }
   };
 
   function sendComment() {
@@ -2274,7 +2279,7 @@
     if (!t || !ta || b.disabled) return;
     var text = ta.value.trim();
     if (!text) return;
-    b.disabled = true; msg.className = 'g-hint busy'; msg.textContent = 'Posting…';
+    b.disabled = true; msg.className = 'g-hint busy'; msg.textContent = UI("Posting…", "Отправляем…");
     api('/comments', { method: 'POST', body: { game: t.g.id, text: text } }).then(function (d) {
       if (talk !== t) return;
       if (d.ok) {
@@ -2286,13 +2291,13 @@
         setTotal(d.total);
         return;
       }
-      if (d.status === 401) { meUser = null; drawBox(); toast('Please sign in again'); return; }
+      if (d.status === 401) { meUser = null; drawBox(); toast(UI("Please sign in again", "Войдите в аккаунт ещё раз")); return; }
       msg.className = 'g-hint bad';
-      msg.textContent = WHY[d.why] ? WHY[d.why](d) : 'That did not post. Try again.';
+      msg.textContent = WHY[d.why] ? WHY[d.why](d) : UI("That did not post. Try again.", "Не удалось опубликовать. Попробуйте ещё раз.");
       b.disabled = false;
     }).catch(function () {
       if (talk !== t) return;
-      msg.className = 'g-hint bad'; msg.textContent = 'No connection. Try again.'; b.disabled = false;
+      msg.className = 'g-hint bad'; msg.textContent = UI("No connection. Try again.", "Нет соединения. Попробуйте ещё раз."); b.disabled = false;
     });
   }
 
@@ -2324,20 +2329,20 @@
     }
     if ((el = t.closest('[data-cmore]'))) { loadPage(false); return; }
     if ((el = t.closest('[data-cretry]'))) { talk.before = 0; loadPage(true); return; }
-    if ((el = t.closest('[data-signout]'))) { dropSession(); drawBox(); reloadList(); toast('Signed out'); return; }
+    if ((el = t.closest('[data-signout]'))) { dropSession(); drawBox(); reloadList(); toast(UI("Signed out", "Вы вышли из аккаунта")); return; }
     if ((el = t.closest('[data-forget]'))) {
-      twoStep(el, 'Delete everything? Tap again', function () {
+      twoStep(el, UI("Delete everything? Tap again", "Удалить всё? Нажмите ещё раз"), function () {
         el.disabled = true;
         api('/me', { method: 'DELETE' }).then(function (d) {
           if (!d.ok) throw new Error('forget');
-          dropSession(); drawBox(); reloadList(); toast('Your comments and account are gone');
+          dropSession(); drawBox(); reloadList(); toast(UI("Your comments and account are gone", "Ваши комментарии и аккаунт удалены"));
           loadCounts();
-        }).catch(function () { el.disabled = false; toast('That did not work. Try again.'); });
+        }).catch(function () { el.disabled = false; toast(UI("That did not work. Try again.", "Не получилось. Попробуйте ещё раз.")); });
       });
       return;
     }
     if ((el = t.closest('[data-cdel]'))) {
-      twoStep(el, 'Sure?', function () {
+      twoStep(el, UI("Sure?", "Точно?"), function () {
         el.disabled = true;
         var row = el.closest('.g-c');
         api('/comments/' + el.dataset.cdel, { method: 'DELETE' }).then(function (d) {
@@ -2345,8 +2350,8 @@
           row.remove();
           if (typeof d.total === 'number') setTotal(d.total);
           var list = talk && talk.s.querySelector('#c-list');
-          if (list && !list.querySelector('.g-c')) list.innerHTML = '<p class="g-c-none">No comments yet. Be the first.</p>';
-        }).catch(function () { el.disabled = false; toast('Could not delete. Try again.'); });
+          if (list && !list.querySelector('.g-c')) list.innerHTML = UI("<p class=\"g-c-none\">No comments yet. Be the first.</p>", "<p class=\"g-c-none\">Пока нет комментариев. Напишите первым.</p>");
+        }).catch(function () { el.disabled = false; toast(UI("Could not delete. Try again.", "Не удалось удалить. Попробуйте ещё раз.")); });
       });
     }
   });
@@ -2402,11 +2407,11 @@
     var p = document.createElement('div');
     p.className = 'g-player';
     p.innerHTML = '<div class="g-bar">' +
-      '<button class="g-x" type="button" data-quit aria-label="Close the game">' +
+      UI("<button class=\"g-x\" type=\"button\" data-quit aria-label=\"Close the game\">", "<button class=\"g-x\" type=\"button\" data-quit aria-label=\"Закрыть игру\">") +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20"/></svg></button>' +
       '<strong>' + esc(g.title) + '</strong><span class="g-sp"></span>' +
-      '<button class="g-x g-trophy" type="button" data-board aria-label="Leaderboard" hidden>' + ICON_TROPHY + '</button>' +
-      '<button class="g-x" type="button" data-full aria-label="Fill the screen">' +
+      UI("<button class=\"g-x g-trophy\" type=\"button\" data-board aria-label=\"Leaderboard\" hidden>", "<button class=\"g-x g-trophy\" type=\"button\" data-board aria-label=\"Таблица рекордов\" hidden>") + ICON_TROPHY + '</button>' +
+      UI("<button class=\"g-x\" type=\"button\" data-full aria-label=\"Fill the screen\">", "<button class=\"g-x\" type=\"button\" data-full aria-label=\"На весь экран\">") +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" ' +
         'stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
       (games.indexOf(g) !== -1 && !opts.preview ? shareHTML(games.indexOf(g), 'bar') : '') +
@@ -2428,17 +2433,17 @@
     var stage = p.querySelector('#stage');
 
     if (!embeddable(g.url)) {
-      stage.innerHTML = '<div class="g-fallback"><h4>This one opens separately</h4>' +
-        '<p>The address is not one the page can hold.</p>' +
+      stage.innerHTML = UI("<div class=\"g-fallback\"><h4>This one opens separately</h4>", "<div class=\"g-fallback\"><h4>Эта игра открывается отдельно</h4>") +
+        UI("<p>The address is not one the page can hold.</p>", "<p>Игру по этому адресу нельзя встроить на страницу.</p>") +
         '<a class="button" href="' + esc(g.url) + '" target="_blank" rel="noopener">' +
-        '<span class="blob" aria-hidden="true"></span><span class="f1">Open the game</span>' +
-        '<span class="f2" aria-hidden="true">Open the game<svg viewBox="0 0 24 24">' +
+        UI("<span class=\"blob\" aria-hidden=\"true\"></span><span class=\"f1\">Open the game</span>", "<span class=\"blob\" aria-hidden=\"true\"></span><span class=\"f1\">Открыть игру</span>") +
+        UI("<span class=\"f2\" aria-hidden=\"true\">Open the game<svg viewBox=\"0 0 24 24\">", "<span class=\"f2\" aria-hidden=\"true\">Открыть игру<svg viewBox=\"0 0 24 24\">") +
         '<path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
         '</span></a></div>';
       return;
     }
 
-    stage.innerHTML = '<p class="g-loading" id="loading">Loading ' + esc(g.title) + '&hellip;</p>';
+    stage.innerHTML = UI("<p class=\"g-loading\" id=\"loading\">Loading ", "<p class=\"g-loading\" id=\"loading\">Загружаем ") + esc(g.title) + '&hellip;</p>';
 
     var f = document.createElement('iframe');
     f.src = g.url;
@@ -2463,11 +2468,11 @@
     setTimeout(function () {
       if (landed || !player || !player.isConnected) return;
       var l = $('loading');
-      if (l) l.textContent = 'Still loading…';
+      if (l) l.textContent = UI("Still loading…", "Всё ещё загружаем…");
       var bar = document.createElement('div');
       bar.className = 'g-rescue';
-      bar.innerHTML = '<span>Taking a while. Some games will not run inside a page.</span>' +
-        '<a href="' + esc(g.url) + '" target="_blank" rel="noopener">Open separately</a>';
+      bar.innerHTML = UI("<span>Taking a while. Some games will not run inside a page.</span>", "<span>Загрузка затянулась. Некоторые игры не работают внутри страницы.</span>") +
+        '<a href="' + esc(g.url) + UI("\" target=\"_blank\" rel=\"noopener\">Open separately</a>", "\" target=\"_blank\" rel=\"noopener\">Открыть отдельно</a>");
       stage.appendChild(bar);
     }, 7000);
   }
@@ -2478,7 +2483,7 @@
     var active = document.fullscreenElement || document.webkitFullscreenElement;
     var request = target.requestFullscreen || target.webkitRequestFullscreen;
     var exit = document.exitFullscreen || document.webkitExitFullscreen;
-    function failed() { toast('Fullscreen is unavailable in this browser.'); }
+    function failed() { toast(UI("Fullscreen is unavailable in this browser.", "Полноэкранный режим недоступен в этом браузере.")); }
     try {
       var result;
       if (active) {
@@ -2497,7 +2502,7 @@
     var button = player.querySelector('[data-full]');
     if (!button) return;
     var active = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    button.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Fill the screen');
+    button.setAttribute('aria-label', active ? UI("Exit fullscreen", "Выйти из полноэкранного режима") : UI("Fill the screen", "На весь экран"));
     button.setAttribute('aria-pressed', String(active));
   }
   document.addEventListener('fullscreenchange', syncFullscreenButton);
@@ -2544,8 +2549,7 @@
 
   function num(v) {
     var n = Number(v);
-    return Math.abs(n) >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 })
-      : String(Math.round(n * 100) / 100);
+    return n.toLocaleString(LOCALE, { maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 2 });
   }
   function frameWin() { var f = player && player.querySelector('iframe'); return f ? f.contentWindow : null; }
 
@@ -2560,8 +2564,8 @@
   function sdkHello(g) {
     var t = player && player.querySelector('[data-board]');
     if (t && !player.__preview) t.hidden = false;
-    if (player.__preview) { scorePanel('<p class="g-score-h good">PLAIR SDK connected</p>' +
-      '<p class="g-score-note">Finish a round — the score shows up here.</p>', 6000); return; }
+    if (player.__preview) { scorePanel(UI("<p class=\"g-score-h good\">PLAIR SDK connected</p>", "<p class=\"g-score-h good\">PLAIR SDK подключён</p>") +
+      UI("<p class=\"g-score-note\">Finish a round — the score shows up here.</p>", "<p class=\"g-score-note\">Завершите партию — результат появится здесь.</p>"), 6000); return; }
     if (duel && duel.game === g.id) {
       try {
         frameWin().postMessage({ plair: 1, type: 'challenge',
@@ -2573,7 +2577,7 @@
   function scorePanel(html, hideAfter) {
     var box = player && player.querySelector('#g-score');
     if (!box) return;
-    box.innerHTML = '<button class="g-score-x" type="button" data-score-close aria-label="Hide">&times;</button>' + html;
+    box.innerHTML = UI("<button class=\"g-score-x\" type=\"button\" data-score-close aria-label=\"Hide\">&times;</button>", "<button class=\"g-score-x\" type=\"button\" data-score-close aria-label=\"Скрыть\">&times;</button>") + html;
     box.hidden = false;
     clearTimeout(scoreTimer);
     if (hideAfter) scoreTimer = setTimeout(function () { if (!box.matches(':hover, :focus-within')) box.hidden = true; }, hideAfter);
@@ -2582,8 +2586,8 @@
   function sdkScore(g, v, lower) {
     if (!isFinite(v)) return;
     if (player.__preview) {
-      scorePanel('<p class="g-score-h good">Score received: ' + num(v) + '</p>' +
-        '<p class="g-score-note">In the feed it goes to the leaderboard. Your game is ready for challenges.</p>', 8000);
+      scorePanel(UI("<p class=\"g-score-h good\">Score received: ", "<p class=\"g-score-h good\">Получен результат: ") + num(v) + '</p>' +
+        UI("<p class=\"g-score-note\">In the feed it goes to the leaderboard. Your game is ready for challenges.</p>", "<p class=\"g-score-note\">В ленте результат попадёт в таблицу рекордов. Ваша игра готова к вызовам друзьям.</p>"), 8000);
       return;
     }
     if (!COUNTS || !g || !g.id) return;
@@ -2593,21 +2597,21 @@
       var head = '';
       if (duel && duel.game === g.id) {
         var won = d.lower ? v < duel.score : v > duel.score;
-        head = won ? 'You beat ' + esc(duel.name || 'your friend') + '&rsquo;s ' + num(duel.score) + '!'
-          : num(duel.score) + ' to beat ' + esc(duel.name || 'your friend') + ' &mdash; try again';
-      } else if (d.improved && !d.first) head = 'New best!';
+        head = won ? UI("You beat ", "Вы побили рекорд: ") + esc(duel.name || UI("your friend", "друг")) + UI("&rsquo;s ", " — ") + num(duel.score) + '!'
+          : num(duel.score) + UI(" to beat ", " — результат игрока ") + esc(duel.name || UI("your friend", "друг")) + UI(" &mdash; try again", " — попробуйте ещё раз");
+      } else if (d.improved && !d.first) head = UI("New best!", "Новый рекорд!");
       var hint = '';
       try {
         if (!localStorage.getItem('plair-score-hint')) {
           localStorage.setItem('plair-score-hint', '1');
-          hint = '<p class="g-score-note">Only your best score counts.</p>';
+          hint = UI("<p class=\"g-score-note\">Only your best score counts.</p>", "<p class=\"g-score-note\">Учитывается только ваш лучший результат.</p>");
         }
       } catch (e) {}
-      scorePanel((head ? '<p class="g-score-h' + (/beat|best/i.test(head) && head.indexOf('try') === -1 ? ' good' : '') + '">' + head + '</p>' : '') +
+      scorePanel((head ? '<p class="g-score-h' + ((duel && duel.game === g.id ? won : (d.improved && !d.first)) ? ' good' : '') + '">' + head + '</p>' : '') +
         '<p class="g-score-big">' + num(v) + '</p>' +
-        '<p class="g-score-meta">Best ' + num(d.best) + ' &middot; #' + d.rank + ' of ' + d.total + '</p>' +
-        '<div class="g-score-acts"><button class="g-c-post" type="button" data-duel-make="' + esc(String(d.best)) + '">Challenge a friend</button>' +
-        '<button class="g-link" type="button" data-board>Leaderboard</button></div>' + hint, 9000);
+        UI("<p class=\"g-score-meta\">Best ", "<p class=\"g-score-meta\">Рекорд: ") + num(d.best) + ' &middot; #' + d.rank + UI(" of ", " из ") + d.total + '</p>' +
+        '<div class="g-score-acts"><button class="g-c-post" type="button" data-duel-make="' + esc(String(d.best)) + UI("\">Challenge a friend</button>", "\">Вызвать друга</button>") +
+        UI("<button class=\"g-link\" type=\"button\" data-board>Leaderboard</button></div>", "<button class=\"g-link\" type=\"button\" data-board>Таблица рекордов</button></div>") + hint, 9000);
     }).catch(function () {});
   }
 
@@ -2623,14 +2627,14 @@
     var best = all[g.id].v, head = '';
     if (duel && duel.game === g.id) {
       var won = lower ? v < duel.score : v > duel.score;
-      head = won ? 'You beat ' + esc(duel.name || 'your friend') + '&rsquo;s ' + num(duel.score) + '!'
-        : num(duel.score) + ' to beat ' + esc(duel.name || 'your friend') + ' &mdash; try again';
+      head = won ? UI("You beat ", "Вы побили рекорд: ") + esc(duel.name || UI("your friend", "друг")) + UI("&rsquo;s ", " — ") + num(duel.score) + '!'
+        : num(duel.score) + UI(" to beat ", " — результат игрока ") + esc(duel.name || UI("your friend", "друг")) + UI(" &mdash; try again", " — попробуйте ещё раз");
     }
-    scorePanel((head ? '<p class="g-score-h' + (head.indexOf('try') === -1 ? ' good' : '') + '">' + head + '</p>' : '') +
+    scorePanel((head ? '<p class="g-score-h' + (won ? ' good' : '') + '">' + head + '</p>' : '') +
       '<p class="g-score-big">' + num(v) + '</p>' +
-      '<p class="g-score-note">Sign in with Google to save your best and get on the leaderboard.</p>' +
-      '<div class="g-score-acts"><button class="g-c-post" type="button" data-score-signin>Sign in to save</button>' +
-      '<button class="g-link" type="button" data-duel-make="' + esc(String(best)) + '">Challenge a friend</button></div>', 12000);
+      UI("<p class=\"g-score-note\">Sign in with Google to save your best and get on the leaderboard.</p>", "<p class=\"g-score-note\">Войдите через Google, чтобы сохранить рекорд и попасть в таблицу.</p>") +
+      UI("<div class=\"g-score-acts\"><button class=\"g-c-post\" type=\"button\" data-score-signin>Sign in to save</button>", "<div class=\"g-score-acts\"><button class=\"g-c-post\" type=\"button\" data-score-signin>Войти и сохранить</button>") +
+      '<button class="g-link" type="button" data-duel-make="' + esc(String(best)) + UI("\">Challenge a friend</button></div>", "\">Вызвать друга</button></div>"), 12000);
   }
   function flushScores() {
     if (!meUser || !COUNTS) return;
@@ -2641,11 +2645,11 @@
       api('/score', { method: 'POST', body: { id: id, visitor: visitor(), value: all[id].v, lower: all[id].lower } })
         .catch(function () {});
     });
-    toast('Your score is saved');
+    toast(UI("Your score is saved", "Ваш результат сохранён"));
   }
 
   function showBoard(g) {
-    scorePanel('<p class="g-score-h">Leaderboard</p><p class="g-score-note busy">Loading&hellip;</p>');
+    scorePanel(UI("<p class=\"g-score-h\">Leaderboard</p><p class=\"g-score-note busy\">Loading&hellip;</p>", "<p class=\"g-score-h\">Таблица рекордов</p><p class=\"g-score-note busy\">Загрузка&hellip;</p>"));
     api('/board?game=' + encodeURIComponent(g.id) + '&visitor=' + visitor()).then(function (d) {
       if (!player || player.__g !== g) return;
       if (!d.ok) throw new Error('board');
@@ -2653,28 +2657,28 @@
         return '<li class="' + (r.me ? 'is-me' : '') + '"><span>' + (i + 1) + '</span><b>' + esc(r.name) + '</b><i>' + num(r.best) + '</i></li>';
       }).join('');
       var me = d.mine && !d.top.some(function (r) { return r.me; })
-        ? '<li class="is-me"><span>' + d.mine.rank + '</span><b>You</b><i>' + num(d.mine.best) + '</i></li>' : '';
-      scorePanel('<p class="g-score-h">Leaderboard &middot; ' + d.total + (d.total === 1 ? ' player' : ' players') + '</p>' +
-        (rows ? '<ol class="g-board">' + rows + me + '</ol>' : '<p class="g-score-note">No scores yet &mdash; finish a round to be first.</p>') +
-        '<p class="g-score-note">' + (d.lower ? 'Lower is better. ' : '') + 'Best score per signed-in player.' +
-          (meUser ? '' : ' Sign in with Google to get on the board.') + '</p>' +
-        (meUser ? '' : '<div class="g-score-acts"><button class="g-c-post" type="button" data-score-signin>Sign in</button></div>'));
-    }).catch(function () { scorePanel('<p class="g-score-note bad">The leaderboard did not load.</p>', 4000); });
+        ? '<li class="is-me"><span>' + d.mine.rank + UI("</span><b>You</b><i>", "</span><b>Вы</b><i>") + num(d.mine.best) + '</i></li>' : '';
+      scorePanel(UI("<p class=\"g-score-h\">Leaderboard &middot; ", "<p class=\"g-score-h\">Таблица рекордов &middot; ") + d.total + I18N.count(d.total, 'player', 'players', ['игрок', 'игрока', 'игроков']) + '</p>' +
+        (rows ? '<ol class="g-board">' + rows + me + '</ol>' : UI("<p class=\"g-score-note\">No scores yet &mdash; finish a round to be first.</p>", "<p class=\"g-score-note\">Пока нет результатов — завершите партию первым.</p>")) +
+        '<p class="g-score-note">' + (d.lower ? UI("Lower is better. ", "Меньше — лучше. ") : '') + UI("Best score per signed-in player.", "Лучший результат каждого вошедшего игрока.") +
+          (meUser ? '' : UI(" Sign in with Google to get on the board.", " Войдите через Google, чтобы попасть в таблицу.")) + '</p>' +
+        (meUser ? '' : UI("<div class=\"g-score-acts\"><button class=\"g-c-post\" type=\"button\" data-score-signin>Sign in</button></div>", "<div class=\"g-score-acts\"><button class=\"g-c-post\" type=\"button\" data-score-signin>Войти</button></div>")));
+    }).catch(function () { scorePanel(UI("<p class=\"g-score-note bad\">The leaderboard did not load.</p>", "<p class=\"g-score-note bad\">Не удалось загрузить таблицу рекордов.</p>"), 4000); });
   }
 
   function makeDuel(g, best) {
     api('/duel', { method: 'POST', body: { id: g.id, visitor: visitor(), value: Number(best) } }).then(function (d) {
       if (!d.ok) throw new Error('duel');
       var link = shareURL(g, 'duel=' + d.code);
-      var text = 'I scored ' + num(best) + ' in ' + g.title + ' on PLAIR — can you beat it?';
+      var text = UI("I scored ", "Мой результат: ") + num(best) + UI(" in ", " в игре ") + g.title + UI(" on PLAIR — can you beat it?", " на PLAIR — сможете побить?");
       countShare(g);
       if (navigator.share && matchMedia('(pointer:coarse)').matches) {
         navigator.share({ title: g.title, text: text, url: link }).catch(function () {});
       } else {
-        copyText(text + ' ' + link).then(function () { toast('Challenge link copied — send it to a friend'); },
+        copyText(text + ' ' + link).then(function () { toast(UI("Challenge link copied — send it to a friend", "Ссылка на вызов скопирована — отправьте другу")); },
           function () { toast(link); });
       }
-    }).catch(function () { toast('That did not work. Try again.'); });
+    }).catch(function () { toast(UI("That did not work. Try again.", "Не получилось. Попробуйте ещё раз.")); });
   }
 
   document.addEventListener('click', function (e) {
@@ -2683,7 +2687,7 @@
     var g = player.__g;
     if (el.hasAttribute('data-score-signin')) {
       quit();
-      accountSheet('Sign in to save your best scores and get on leaderboards.');
+      accountSheet(UI("Sign in to save your best scores and get on leaderboards.", "Войдите, чтобы сохранять рекорды и попадать в таблицы лидеров."));
       return;
     }
     if (el.hasAttribute('data-score-close')) { player.querySelector('#g-score').hidden = true; return; }
@@ -2700,15 +2704,15 @@
       if (!d || !d.ok) return;
       duel = { code: code, game: d.game, score: d.score, name: d.name, lower: d.lower };
       drawDuel();
-      toast((d.name || 'A friend') + ' challenged you: beat ' + num(d.score));
+      toast((d.name || UI("A friend", "Друг")) + UI(" challenged you: beat ", " бросил вам вызов: побейте ") + num(d.score));
     }).catch(function () {});
   }
   function drawDuel() {
     if (!duel) return;
     [].forEach.call(document.querySelectorAll('.g-slide[data-id="' + duel.game + '"] .g-info'), function (info) {
       if (info.querySelector('.g-duel')) return;
-      info.insertAdjacentHTML('afterbegin', '<p class="g-duel">' + esc(duel.name || 'A friend') + ' scored <b>' +
-        num(duel.score) + '</b> &mdash; ' + (duel.lower ? 'go faster' : 'beat it') + '</p>');
+      info.insertAdjacentHTML('afterbegin', '<p class="g-duel">' + esc(duel.name || UI("A friend", "Друг")) + UI(" scored <b>", " набрал <b>") +
+        num(duel.score) + '</b> &mdash; ' + (duel.lower ? UI("go faster", "пройдите быстрее") : UI("beat it", "побейте результат")) + '</p>');
     });
   }
 
@@ -2745,7 +2749,7 @@
       else if (picked.length >= 5) {
         var m = $('f-msg');
         m.className = 'g-hint bad';
-        m.textContent = 'Five genres is the limit.';
+        m.textContent = UI("Five genres is the limit.", "Можно выбрать не больше пяти жанров.");
         return;
       } else picked.push(t);
       el.setAttribute('aria-pressed', String(at === -1));
@@ -2900,6 +2904,7 @@
           for (var k in p) if (k !== 'id' && k !== 'patch') g[k] = p[k];
         });
       });
+      list = list.map(I18N.game);
       list.sort(byDate);
       return list;
     });
@@ -3012,6 +3017,6 @@
       });
     })
     .catch(function () {
-      $('feed').innerHTML = '<p class="g-hint bad">The catalogue would not load. Reload the page.</p>';
+      $('feed').innerHTML = UI("<p class=\"g-hint bad\">The catalogue would not load. Reload the page.</p>", "<p class=\"g-hint bad\">Не удалось загрузить каталог. Обновите страницу.</p>");
     });
 })();

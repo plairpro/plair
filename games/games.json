@@ -11,7 +11,13 @@
     "url": "https://f42a.github.io/colorful-animals/",
     "repo": "https://github.com/f42a/colorful-animals",
     "by": "f42a",
-    "added": "2026-10-15"
+    "added": "2026-10-15",
+    "i18n": {
+      "ru": {
+        "title": "Красочные животные",
+        "blurb": "Медитативная раскраска с животными для детей."
+      }
+    }
   },
   {
     "id": "shift",
@@ -29,7 +35,13 @@
     "repo": "https://github.com/plairpro/shift",
     "by": "plairpro",
     "added": "2026-10-07",
-    "verified": true
+    "verified": true,
+    "i18n": {
+      "ru": {
+        "title": "Сдвиг",
+        "blurb": "Тактическая дуэль роботов. Толкайте, притягивайте и сочетайте приёмы: сбросьте троих с разрушающейся арены."
+      }
+    }
   },
   {
     "id": "office",
@@ -47,7 +59,13 @@
     "repo": "https://github.com/plairpro/office",
     "by": "plairpro",
     "added": "2026-10-05",
-    "verified": true
+    "verified": true,
+    "i18n": {
+      "ru": {
+        "title": "Офис",
+        "blurb": "От двух до четырёх коллег дерутся в опенспейсе. В ход идут степлеры, швабры и кофе."
+      }
+    }
   },
   {
     "id": "rover",
@@ -65,7 +83,13 @@
     "repo": "https://github.com/plairpro/rover",
     "by": "plairpro",
     "added": "2026-10-05",
-    "verified": true
+    "verified": true,
+    "i18n": {
+      "ru": {
+        "title": "Путь знаний",
+        "blurb": "Школьный заезд на ровере: ловите верные ответы и объезжайте неправильные."
+      }
+    }
   },
   {
     "id": "scrollprincess",
@@ -83,7 +107,13 @@
     "repo": "https://github.com/plairpro/scrollprincess",
     "by": "plairpro",
     "added": "2026-10-01",
-    "verified": true
+    "verified": true,
+    "i18n": {
+      "ru": {
+        "title": "Принцесса Скролл",
+        "blurb": "Поднимитесь на опасную башню, управляя принцессой одним движением пальца."
+      }
+    }
   },
   {
     "id": "dron",
@@ -101,7 +131,13 @@
     "repo": "https://github.com/plairpro/dron",
     "by": "plairpro",
     "added": "2026-09-29",
-    "verified": true
+    "verified": true,
+    "i18n": {
+      "ru": {
+        "title": "Дрон",
+        "blurb": "Проведите бронированный промышленный дрон вглубь тёмной пещеры. Одно нажатие — и он поднимается."
+      }
+    }
   },
   {
     "id": "memsbox",
@@ -119,7 +155,13 @@
     "repo": "https://github.com/plairpro/memsbox",
     "by": "plairpro",
     "added": "2026-09-28",
-    "verified": true
+    "verified": true,
+    "i18n": {
+      "ru": {
+        "title": "Мемные арканы",
+        "blurb": "Срывайте печати и соберите 36 интернет-мемов, нарисованных в стиле карт Таро."
+      }
+    }
   },
   {
     "id": "captcha",
@@ -133,7 +175,13 @@
     "repo": "https://github.com/plairpro/captcha",
     "by": "plairpro",
     "added": "2026-10-22",
-    "verified": true
+    "verified": true,
+    "i18n": {
+      "ru": {
+        "title": "Капча",
+        "blurb": "Докажите, что вы человек. Капча лжёт."
+      }
+    }
   },
   {
     "id": "market",
@@ -150,11 +198,23 @@
     "repo": "https://github.com/plairpro/market",
     "by": "plairpro",
     "added": "2026-10-27",
-    "verified": true
+    "verified": true,
+    "i18n": {
+      "ru": {
+        "title": "На рынок",
+        "blurb": "Управляйте тележкой, собирайте буквы и наполняйте корзину овощами и фруктами по дороге на рынок."
+      }
+    }
   },
   {
     "id": "muskrat-hat",
     "patch": true,
-    "cover": "/games/covers/muskrat-hat.webp"
+    "cover": "/games/covers/muskrat-hat.webp",
+    "i18n": {
+      "ru": {
+        "title": "Ондатровая шапка",
+        "blurb": "Переживите ноябрьскую ночь на улице: просите подаяние, согревайтесь, кормите собаку и отвечайте голосам."
+      }
+    }
   }
 ]
