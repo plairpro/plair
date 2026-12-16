@@ -2502,6 +2502,7 @@
     var landed = false;
     f.addEventListener('load', function () {
       landed = true;
+      sendGameVisibility();
       var l = $('loading');
       if (l) l.remove();
     });
@@ -2606,7 +2607,19 @@
     if (d.type === 'score' && typeof d.value === 'number' && isFinite(d.value)) return sdkScore(g, d.value, !!d.lower);
   });
 
+  function sendGameVisibility() {
+    if (!player) return;
+    var f = player.querySelector('iframe');
+    if (!f || !f.contentWindow) return;
+    try {
+      f.contentWindow.postMessage({ plair: 1, type: 'visibility', visible: !document.hidden && document.visibilityState !== 'hidden' }, new URL(player.__g.url).origin);
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', sendGameVisibility);
+  addEventListener('pageshow', sendGameVisibility);
+
   function sdkHello(g) {
+    sendGameVisibility();
     player.__sdkHello = true;
     var t = player && player.querySelector('[data-board]');
     if (t && !player.__preview) t.hidden = false;
@@ -3071,3 +3084,4 @@
       $('feed').innerHTML = UI("<p class=\"g-hint bad\">The catalogue would not load. Reload the page.</p>", "<p class=\"g-hint bad\">Не удалось загрузить каталог. Обновите страницу.</p>");
     });
 })();
+
