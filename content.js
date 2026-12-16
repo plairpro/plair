@@ -41,6 +41,18 @@ window.PLAIR_CONFIG = {
 window.PLAIR_CLIENTS = [];
 window.PLAIR_CASES = [
   {
+    id: "run-robot-run",
+    title: "Беги, робот, беги!",
+    category: "Стенд / web",
+    description: "Раннер в стиле Subway Surfers для стенда ИТ-конференции Китай AI × Open Source 2026",
+    media: [
+      { type: "image", src: "/assets/run-robot-run-1.webp", w: 2048, h: 1162, alt: "Игровой экран «Беги, робот, беги!»: робот бежит по городской улице, объезжая машины и собирая бонусы" },
+      { type: "image", src: "/assets/run-robot-run-2.webp", w: 2048, h: 1164, alt: "Стартовый экран «Беги, робот, беги!» с QR-кодом для входа через Telegram и подсказками управления геймпадом" },
+      { type: "image", src: "/assets/run-robot-run-3.webp", w: 2048, h: 1638, alt: "Посетители ИТ-конференции Китай AI × Open Source 2026 собрались у экрана с игрой «Беги, робот, беги!»" },
+      { type: "image", src: "/assets/run-robot-run-4.webp", w: 2048, h: 1536, alt: "Гость стенда играет в «Беги, робот, беги!» с геймпадом перед большим экраном на конференции" }
+    ]
+  },
+  {
     id: "dron",
     title: "Дрон",
     category: "Стенд / web",
@@ -261,3 +273,4 @@ window.PLAIR_CASES = [
     ]
   }
 ];
+
