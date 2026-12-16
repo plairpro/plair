@@ -109,7 +109,7 @@ npx wrangler d1 execute plair-counts --remote --command "UPDATE users SET banned
 | `POST /duel` `{id, visitor, value}` → `{code}` | ссылка «побей мой рекорд» (`/?g=игра&duel=код`) |
 | `GET /duel/:code` | чей это вызов и какой счёт побить |
 | `POST /verify` `{url}` | «это моя игра»: вход через GitHub (для name.github.io) или код `plair-…` на странице игры / в `plair.txt` |
-| `POST /submit` | заявка на игру; без доказательства авторства и тяжелее 50 МБ — отказ |
+| `POST /submit` | заявка на игру; без подтверждения авторства, обложки, SDK и тестовой передачи очков либо тяжелее 50 МБ — отказ |
 | `POST /auth/google/token` `{credential}` | вход через Google: паспорт → пропуск |
 | `GET /auth/github?back=…` | вход через GitHub; возвращает на `back` с пропуском |
 | `GET /me` | кто вошёл |
@@ -128,3 +128,22 @@ npx wrangler d1 execute plair-counts --local --file=./schema.sql
 printf 'SESSION_SECRET=test\nEXTRA_ORIGINS=http://localhost:8080\nCATALOG=http://localhost:8080/games/games.json\n' > .dev.vars
 npx wrangler dev
 ```
+
+
+## Обязательные очки
+
+Для отправки и публикации игры обязателен `<script src="https://plair.pro/sdk.js"></script>`
+в `<head>` страницы игры и вызов `PLAIR.score(points)` в конце партии.
+Время можно передать как `PLAIR.score(seconds, { lowerIsBetter: true })`.
+В форме автор должен открыть игру в плеере и завершить партию: SDK должен
+сообщить о подключении и передать конечное числовое значение, включая 0.
+Модератор независимо повторяет эту проверку в своей очереди. Предпросмотр
+не записывает тестовые результаты в таблицу рекордов.
+
+Сервер читает страницу игры без кеша при `/verify`, `/submit` и перед
+одобрением через `/submissions/:id`. Комментарии с примером тега, `data-src`,
+чужой адрес SDK и неисполняемые типы скрипта не засчитываются.
+Без доступной страницы и официального тега сервер возвращает `sdk` или
+`sdk_check`; без `scoreTested: true` — `score_test` (HTTP 422).
+Повторная проверка распространяется и на заявки, поступившие раньше.
+Уже опубликованные игры автоматически не снимаются с публикации.

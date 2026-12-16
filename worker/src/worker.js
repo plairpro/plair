@@ -887,8 +887,76 @@ async function proveOwner(env, url, me) {
 async function verifyGame(env, origin, me, body) {
   const url = cleanUrl(body && body.url);
   if (!url) return reply(env, origin, { ok: false, why: 'url' }, { status: 400 });
-  const p = await proveOwner(env, url, me);
-  return reply(env, origin, { ok: true, verified: p.ok, how: p.how || null, code: p.code, login: p.login || null });
+  const [p, sdk] = await Promise.all([proveOwner(env, url, me), checkScoreSdk(url)]);
+  return reply(env, origin, { ok: true, verified: p.ok, how: p.how || null, code: p.code, login: p.login || null,
+    sdk: sdk === 'present', sdkWhy: sdk });
+}
+
+/* Require the actual hosted SDK script, not a client-supplied checkbox.
+   Read at most 2 MiB: the documented SDK tag belongs in <head>. Comments,
+   inert HTML and script bodies containing example markup do not count.
+   Runtime delivery of a numeric score is also required in both preview UIs. */
+function hasScoreSdk(html, pageUrl) {
+  html = html.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+    .replace(/<(template|noscript|textarea|title|style|xmp|iframe|noembed)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  const scripts = /<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script\s*>/gi;
+  let script;
+  while ((script = scripts.exec(html))) {
+    const attrs = Object.create(null);
+    const attribute = /(?:^|\s)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    let a;
+    while ((a = attribute.exec(script[1]))) {
+      const name = a[1].toLowerCase();
+      if (!(name in attrs)) attrs[name] = a[2] ?? a[3] ?? a[4] ?? '';
+    }
+    if (!attrs.src || 'nomodule' in attrs) continue;
+    const type = (attrs.type || '').trim().toLowerCase();
+    if (type && !/^(?:module|(?:text|application)\/(?:java|ecma)script)$/.test(type)) continue;
+    try {
+      const src = new URL(attrs.src, pageUrl);
+      if (src.protocol === 'https:' && /^(?:www\.)?plair\.pro$/.test(src.hostname) &&
+          !src.username && !src.password && !src.port && src.pathname === '/sdk.js') return true;
+    } catch (e) { /* invalid src */ }
+  }
+  return false;
+}
+
+async function checkScoreSdk(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  let reader;
+  try {
+    const target = new URL(url);
+    target.searchParams.set('plair-check', String(Date.now()));
+    const r = await fetch(target.toString(), { redirect: 'follow', signal: controller.signal,
+      cf: { cacheTtl: 0 }, headers: { 'User-Agent': 'PLAIR-verify (+https://plair.pro)' } });
+    if (!r.ok || !r.body || !/(?:text\/html|application\/xhtml\+xml)/i.test(r.headers.get('content-type') || '')) return 'unreachable';
+    reader = r.body.getReader();
+    const decoder = new TextDecoder();
+    let html = '', size = 0;
+    const cap = 2 * 1024 * 1024;
+    while (size < cap) {
+      const chunk = await reader.read();
+      if (chunk.done) { html += decoder.decode(); break; }
+      const part = chunk.value.subarray(0, cap - size);
+      size += part.byteLength;
+      html += decoder.decode(part, { stream: true });
+      if (hasScoreSdk(html, r.url || url)) return 'present';
+    }
+    return hasScoreSdk(html, r.url || url) ? 'present' : 'missing';
+  } catch (e) { return 'unreachable'; }
+  finally {
+    clearTimeout(timer);
+    if (reader) { try { await reader.cancel(); } catch (e) {} }
+    controller.abort();
+  }
+}
+
+async function requireScoreSdk(env, origin, url, body) {
+  const sdk = await checkScoreSdk(url);
+  if (sdk !== 'present') return reply(env, origin, { ok: false, why: sdk === 'missing' ? 'sdk' : 'sdk_check' }, { status: 422 });
+  if (!body || body.scoreTested !== true) return reply(env, origin, { ok: false, why: 'score_test' }, { status: 422 });
+  return null;
 }
 
 function author(url) {
@@ -963,6 +1031,8 @@ async function submitGame(env, origin, request, ctx, me, body) {
   const a = author(url);
   const proof = await proveOwner(env, url, me);
   if (!proof.ok) return reply(env, origin, { ok: false, why: 'verify', code: proof.code }, { status: 403 });
+  const scoreError = await requireScoreSdk(env, origin, url, body);
+  if (scoreError) return scoreError;
 
   // Адрес отправителя храним только отпечатком — для лимита заявок.
   const ip = (await sha256hex((request.headers.get('CF-Connecting-IP') || '') + '|' + await secret(env))).slice(0, 24);
@@ -1044,6 +1114,9 @@ async function decide(env, origin, me, id, body) {
   }
   if (action !== 'approve') return reply(env, origin, { ok: false, why: 'action' }, { status: 400 });
   if (row.status === 'approved') return reply(env, origin, { ok: true, status: 'approved' });
+  // Re-fetch before publication, including submissions queued before this rule.
+  const scoreError = await requireScoreSdk(env, origin, row.url, body);
+  if (scoreError) return scoreError;
   // id в ленте: из названия, а если оно не латиницей — из адреса игры.
   const path = new URL(row.url).pathname.split('/').filter(Boolean).pop() || new URL(row.url).hostname.split('.')[0];
   const base = slugify(row.title) || slugify(path) || 'game';

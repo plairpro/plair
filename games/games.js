@@ -704,6 +704,7 @@
           UI("(for example <code>name.github.io/my-game</code>).</li>", "(например, <code>name.github.io/my-game</code>).</li>") +
         UI("<li>Check the title, the line about it and the cover the page found. Change anything you like. ", "<li>Проверьте название, описание и найденную обложку. При необходимости измените их. ") +
           UI("<b>A cover is required</b> &mdash; without one the game cannot be sent.</li>", "<b>Обложка обязательна</b> — без неё отправить игру нельзя.</li>") +
+        UI("<li>Connect the PLAIR score script, open <b>Try it in the player</b> and finish a round. A numeric score must be received before sending.</li>", "<li>Подключите скрипт очков PLAIR, нажмите <b>Открыть в плеере</b> и завершите партию. Перед отправкой нужно получить числовой результат.</li>") +
         UI("<li>Press <b>Send for review</b>. We look at every game by hand, usually within a day, ", "<li>Нажмите <b>Отправить на проверку</b>. Мы проверяем каждую игру вручную, обычно в течение дня, ") +
           UI("and then it appears at the top of the feed.</li>", "после чего она появляется в начале ленты.</li>") +
       '</ol>' +
@@ -746,7 +747,7 @@
       UI("<p>On a computer or a tablet held sideways the card is square. Add <code>cover-square.jpg</code> ", "<p>На компьютере или планшете в горизонтальной ориентации карточка квадратная. Добавьте <code>cover-square.jpg</code> ") +
         UI("(or .webp/.png, 1:1, at least 1080&times;1080) next to <code>index.html</code> and it is used there; ", "(или .webp/.png, 1:1, от 1080&times;1080) рядом с <code>index.html</code> — эта обложка будет показана там; ") +
         UI("without it we show the middle of your upright cover.</p>", "без неё показывается центральная часть вертикальной обложки.</p>") +
-      UI("<p class=\"g-hint\">Some games refuse to be embedded. Those open in a separate tab instead &mdash; that is fine.</p>", "<p class=\"g-hint\">Некоторые игры запрещают встраивание. Они открываются в отдельной вкладке — это допустимо.</p>") +
+      UI("<p class=\"g-hint\">The game must work inside the PLAIR player so scores can reach the leaderboard.</p>", "<p class=\"g-hint\">Игра должна работать внутри плеера PLAIR, чтобы очки попадали в таблицу рекордов.</p>") +
 
       UI("<h4 id=\"how-scores\">Scores and challenges</h4>", "<h4 id=\"how-scores\">Рекорды и вызовы друзьям</h4>") +
       UI("<p><b>For players.</b> In games that support it, finish a round and your score appears at the top: your best, ", "<p><b>Для игроков.</b> В играх с поддержкой рекордов после партии сверху появятся ваш лучший результат, ") +
@@ -754,7 +755,8 @@
         UI("score to beat. Scores are saved for players signed in with Google: only your best counts, under your name. ", "результатом, который нужно побить. Рекорды сохраняются после входа через Google: учитывается только лучший результат под вашим именем. ") +
         UI("Without signing in you still see the round&rsquo;s score and can challenge a friend. ", "Без входа вы тоже видите результат партии и можете вызвать друга. ") +
         UI("Obviously faked scores are removed.</p>", "Заведомо поддельные результаты удаляются.</p>") +
-      UI("<p><b>For developers</b> &mdash; optional, two lines. Add the script to <code>&lt;head&gt;</code>, next to the ", "<p><b>Для разработчиков</b> — по желанию, две строки. Добавьте скрипт в <code>&lt;head&gt;</code> рядом со строкой ") +
+      UI("<p><b>Scores are mandatory.</b> Games without the PLAIR SDK and a working <code>PLAIR.score(points)</code> call are not accepted or published. Before sending, open the player and finish a round: both the SDK connection and a numeric score must be received. The moderator repeats this test before publication.</p>", "<p><b>Передача очков обязательна.</b> Игры без PLAIR SDK и рабочего вызова <code>PLAIR.score(points)</code> не принимаются и не публикуются. Перед отправкой откройте плеер и завершите партию: должны поступить подключение SDK и числовой результат. Модератор повторяет проверку перед публикацией.</p>") +
+      UI("<p><b>For developers</b> &mdash; required for publication. Add the script to <code>&lt;head&gt;</code>, next to the ", "<p><b>Для разработчиков</b> — обязательно для публикации. Добавьте скрипт в <code>&lt;head&gt;</code> рядом со строкой ") +
         UI("<code>plair-verify</code> line:</p>", "<code>plair-verify</code>:</p>") +
       '<div class="g-own-code"><code>' + SDK_LINE + UI("</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Copy</button></div>", "</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Скопировать</button></div>") +
       UI("<p>When a round ends, send the score: <code>PLAIR.score(points)</code>. Timed game where less is better? ", "<p>В конце партии передайте результат: <code>PLAIR.score(points)</code>. Игра на время, где меньше — лучше? ") +
@@ -1073,7 +1075,7 @@
   function submitSheet(opts) {
     opts = opts || {};
     picked = [];
-    sub = { url: '', cover: '', coverData: '', weight: null, weighing: null, verified: false, code: '' };
+    sub = { sdk: false, scoreTested: false, url: '', cover: '', coverData: '', weight: null, weighing: null, verified: false, code: '' };
     var s = sheet(UI("<div class=\"g-sheet-top\"><div><h3>Add a game</h3>", "<div class=\"g-sheet-top\"><div><h3>Добавить игру</h3>") +
         UI("<p class=\"g-lede\">Paste a link to your game. We fill in the rest &mdash; check it and send. ", "<p class=\"g-lede\">Вставьте ссылку на игру. Мы заполним остальное — проверьте и отправьте. ") +
         UI("It goes live after a quick look from us.</p></div>", "Игра появится в ленте после проверки.</p></div>") +
@@ -1109,19 +1111,22 @@
           UI("placeholder=\"Email or Telegram, if we have a question\"></label>", "placeholder=\"Email или Telegram на случай вопросов\"></label>") +
         UI("<div class=\"g-own\" id=\"s-own\"><span class=\"g-own-h\">Show it&rsquo;s yours</span>", "<div class=\"g-own\" id=\"s-own\"><span class=\"g-own-h\">Подтвердите авторство</span>") +
           UI("<div id=\"s-own-body\"><p class=\"g-hint busy\">Checking&hellip;</p></div></div>", "<div id=\"s-own-body\"><p class=\"g-hint busy\">Проверяем&hellip;</p></div></div>") +
-        UI("<div class=\"g-own\"><span class=\"g-own-h\">Scores and challenges &mdash; optional</span>", "<div class=\"g-own\"><span class=\"g-own-h\">Рекорды и вызовы друзьям — необязательно</span>") +
+        UI("<div class=\"g-own\"><span class=\"g-own-h\">Scores and challenges &mdash; required</span>", "<div class=\"g-own\"><span class=\"g-own-h\">Рекорды и вызовы друзьям — обязательно</span>") +
           UI("<p class=\"g-hint\">Give players a leaderboard and &ldquo;beat my score&rdquo; links. Add this line to ", "<p class=\"g-hint\">Добавьте таблицу рекордов и ссылки «побей мой рекорд». Вставьте эту строку в ") +
             UI("<code>&lt;head&gt;</code>, next to the line above:</p>", "<code>&lt;head&gt;</code> рядом со строкой выше:</p>") +
           '<div class="g-own-code"><code>' + SDK_LINE + UI("</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Copy</button></div>", "</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Скопировать</button></div>") +
           UI("<p class=\"g-hint\">and call <code>PLAIR.score(points)</code> when a round ends. ", "<p class=\"g-hint\">и вызывайте <code>PLAIR.score(points)</code> в конце партии. ") +
             UI("<button type=\"button\" class=\"g-link\" data-how-add data-how-at=\"how-scores\">How it works</button></p></div>", "<button type=\"button\" class=\"g-link\" data-how-add data-how-at=\"how-scores\">Как это работает</button></p></div>") +
+        '<p class="g-hint" id="s-sdk" role="status" aria-live="polite">' +
+          UI("Required: connect the SDK, open the player and finish a round to send a score.", "Обязательно: подключите SDK, откройте плеер и завершите партию с передачей очков.") + '</p>' +
         btn('s-go', UI("Send for review", "Отправить на проверку")) +
         '<p class="g-hint" id="f-msg"></p>' +
       '</div>');
 
+    syncGo();
     var input = s.querySelector('#s-url'), t;
     if (opts.url) { input.value = opts.url; inspecting = ''; setTimeout(inspectGame, 0); }
-    input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(inspectGame, 450); });
+    input.addEventListener('input', function () { clearTimeout(t); syncGo(); t = setTimeout(inspectGame, 450); });
     input.addEventListener('paste', function () { clearTimeout(t); t = setTimeout(inspectGame, 60); });
     s.querySelector('#s-file').addEventListener('change', function () {
       if (this.files && this.files[0]) ownCover(this.files[0]);
@@ -1154,6 +1159,7 @@
     inspecting = url;
     sub.url = url;
     sub.weight = null; sub.weighing = null; sub.verified = false; sub.code = '';
+    sub.sdk = false; sub.scoreTested = false; drawSdk('checking'); syncGo();
     drawWeight(null);
     msg.className = 'g-hint busy';
     msg.textContent = UI("Looking at the game…", "Проверяем игру…");
@@ -1216,7 +1222,25 @@
      автор показал, что она его. */
   function syncGo() {
     var go = $('s-go');
-    if (go) go.disabled = !!(sub && ((sub.weight && sub.weight.over) || !sub.verified || !(sub.cover || sub.coverData)));
+    if (go) go.disabled = !sub || normGameUrl($('s-url').value) !== sub.url ||
+      !!((sub.weight && sub.weight.over) || !sub.verified || !sub.sdk || !sub.scoreTested || !(sub.cover || sub.coverData));
+  }
+
+  function scoreRuleError(why) {
+    if (why === 'sdk_check') return UI('Could not check the score script. Make sure the game is public and check again.', 'Не удалось проверить скрипт очков. Убедитесь, что игра доступна, и повторите проверку.');
+    if (why === 'score_test') return UI('Open the player and finish a round. A score must be received before sending or publishing.', 'Откройте плеер и завершите партию. Перед отправкой или публикацией нужно получить очки.');
+    return UI('The PLAIR score script is required. Add https://plair.pro/sdk.js to the game and check again.', 'Скрипт очков PLAIR обязателен. Добавьте https://plair.pro/sdk.js в игру и повторите проверку.');
+  }
+  function drawSdk(state) {
+    var box = $('s-sdk');
+    if (!box || !sub) return;
+    box.className = 'g-hint ' + (sub.sdk && sub.scoreTested ? 'good' : state === 'checking' ? 'busy' : 'bad');
+    box.textContent = sub.sdk && sub.scoreTested
+      ? UI('Score test passed. The SDK and a numeric score were received.', 'Проверка пройдена: SDK подключён, числовой результат получен.')
+      : state === 'checking' ? UI('Checking the required score script…', 'Проверяем обязательный скрипт очков…')
+      : state === 'ready' ? UI('Script found. Open the player and finish a round to verify score delivery.', 'Скрипт найден. Откройте плеер и завершите партию, чтобы проверить передачу очков.')
+      : scoreRuleError(state === 'error' ? 'sdk_check' : 'sdk');
+    if (state !== 'checking') box.innerHTML += ' <button type="button" class="g-link" data-own-check>' + UI('Check again', 'Проверить ещё раз') + '</button>';
   }
 
   /* «Это моя игра»: вход через GitHub (для name.github.io) или код в
@@ -1228,15 +1252,18 @@
     Promise.all([api('/verify', { method: 'POST', body: { url: url } }), loadCfg()]).then(function (r) {
       if (inspecting !== url) return;
       var d = r[0];
-      // Сервер ещё старый, проверки не знает — не мешаем отправке, проверит модератор.
-      if (d.status === 404 && d.why === 'no such path') { sub.verified = true; $('s-own').hidden = true; syncGo(); return; }
+      // Verification fails closed, including older servers without the SDK check.
       if (!d.ok) { var er = new Error('verify'); er.answered = true; throw er; }
       sub.verified = !!d.verified; sub.code = d.code || '';
+      sub.sdk = d.sdk === true;
+      if (!sub.sdk) sub.scoreTested = false;
+      drawSdk(sub.sdk ? 'ready' : (d.sdkWhy === 'missing' ? 'missing' : 'error'));
       drawOwn(d, url);
     }).catch(function (er) {
       if (inspecting !== url || !$('s-own-body')) return;
       // Сеть моргнула — пробуем ещё раз сами, прежде чем пугать человека.
       if (!retried && !(er && er.answered)) { setTimeout(function () { checkOwner(url, true); }, 1500); return; }
+      sub.sdk = false; sub.scoreTested = false; drawSdk('error'); syncGo();
       // Код выдаёт наш сервер (он подписан ключом, в браузере его не посчитать).
       // Не дозвонились — так и говорим: чаще всего сервер режет сеть игрока.
       $('s-own-body').innerHTML = '<p class="g-hint bad">' + (er && er.answered
@@ -1406,6 +1433,8 @@
     if (!url) { msg.className = 'g-hint bad'; msg.textContent = UI("Paste the link to the game first.", "Сначала вставьте ссылку на игру."); return; }
     if (!title) { msg.className = 'g-hint bad'; msg.textContent = UI("Give the game a title.", "Укажите название игры."); $('s-title').focus(); return; }
     if (!COUNTS) { msg.className = 'g-hint bad'; msg.textContent = UI("Sending is not set up yet.", "Отправка пока не настроена."); return; }
+    if (!sub || sub.url !== url) { inspecting = ''; inspectGame(); return; }
+    if (!sub.sdk || !sub.scoreTested) { msg.className = 'g-hint bad'; msg.textContent = scoreRuleError(!sub.sdk ? 'sdk' : 'score_test'); syncGo(); return; }
     go.disabled = true;
     // Вес ещё считается — дожидаемся: без него заявку не шлём.
     if (sub.weighing && !sub.weight) {
@@ -1427,6 +1456,7 @@
     }
     msg.className = 'g-hint busy'; msg.textContent = UI("Sending…", "Отправляем…");
     api('/submit', { method: 'POST', body: {
+      scoreTested: sub.scoreTested === true,
       weight: sub.weight && !sub.weight.unknown ? sub.weight.bytes : null,
       url: url, title: title, blurb: $('s-blurb').value.trim(), tags: picked.slice(),
       cover: sub.coverData ? '' : sub.cover, coverData: sub.coverData || '',
@@ -1436,6 +1466,11 @@
         go.disabled = false;
         if (d.why === 'verify') { sub.verified = false; drawOwn({ verified: false, code: d.code || sub.code }, url); }
         msg.className = 'g-hint bad';
+        if (d.why === 'sdk' || d.why === 'sdk_check' || d.why === 'score_test') {
+          sub.scoreTested = false; if (d.why !== 'score_test') sub.sdk = false;
+          drawSdk(d.why === 'sdk' ? 'missing' : d.why === 'sdk_check' ? 'error' : 'ready'); syncGo();
+          msg.textContent = scoreRuleError(d.why); return;
+        }
         msg.textContent = d.why === 'heavy' ? UI("The game is over ", "Игра тяжелее ") + LIMIT_MB + UI(" MB — make it lighter first.", " МБ — сначала уменьшите размер.")
           : d.why === 'verify' ? UI("We could not find the code on the game page yet. Publish it and check again.", "Код пока не найден на странице игры. Опубликуйте его и повторите проверку.")
           : d.why === 'cover' ? UI("Add a cover first — upload a picture from inside the game.", "Сначала добавьте обложку — загрузите игровой скриншот.")
@@ -1551,16 +1586,25 @@
             (it.tags.length ? ' &middot; ' + esc(it.tags.join(', ')) : '') + '</p>' +
           '<div class="g-rv-acts">' +
             '<button class="g-link" type="button" data-rv-try="' + i + UI("\">Try</button>", "\">Проверить</button>") +
-            '<button class="g-c-post" type="button" data-rv-ok="' + it.id + UI("\">Publish</button>", "\">Опубликовать</button>") +
+            '<button class="g-c-post" type="button"' + (it.scoreTested ? '' : ' disabled') + ' data-rv-ok="' + it.id + UI("\">Publish</button>", "\">Опубликовать</button>") +
             '<button class="g-link is-quiet" type="button" data-rv-no="' + it.id + UI("\">Skip</button>", "\">Отклонить</button>") +
-          '</div></div></article>';
+          '</div><p class="g-hint">' + (it.scoreTested ? UI('Score received. Ready to publish.', 'Очки получены. Можно публиковать.') : UI('Required: try the game and finish a round with a score.', 'Обязательно: проверьте игру и завершите партию с передачей очков.')) + '</p></div></article>';
     }).join('');
   }
 
   function decideGame(id, action, el) {
+    var item = review.find(function (it) { return String(it.id) === String(id); });
+    if (action === 'approve' && (!item || !item.scoreTested)) { toast(scoreRuleError('score_test')); return; }
     el.disabled = true;
-    api('/submissions/' + id, { method: 'POST', body: { action: action } }).then(function (d) {
-      if (!d.ok) throw new Error('decide');
+    api('/submissions/' + id, { method: 'POST', body: { action: action, scoreTested: !!(item && item.scoreTested) } }).then(function (d) {
+      if (!d.ok) {
+        if (d.why === 'sdk' || d.why === 'sdk_check' || d.why === 'score_test') {
+          if (item) item.scoreTested = false;
+          if ($('r-list')) drawReview(pending);
+          toast(scoreRuleError(d.why)); return;
+        }
+        throw new Error('decide');
+      }
       review = review.filter(function (it) { return String(it.id) !== String(id); });
       pending = Math.max(0, pending - 1);
       drawWho();
@@ -1587,7 +1631,7 @@
     }
     if ((el = t.closest('[data-rv-try]'))) {
       var it = review[Number(el.dataset.rvTry)];
-      if (it) play({ id: 'try', title: it.title, url: it.url }, { noHash: true, preview: true });
+      if (it) play({ id: 'try', title: it.title, url: it.url }, { noHash: true, preview: true, reviewId: it.id });
       return;
     }
     if ((el = t.closest('[data-rv-ok]'))) { decideGame(el.dataset.rvOk, 'approve', el); return; }
@@ -2418,6 +2462,7 @@
       '</div><div class="g-stage" id="stage"></div>' +
       '<div class="g-score" id="g-score" role="status" aria-live="polite" hidden></div>';
     p.__g = g; p.__preview = !!opts.preview; p.__land = !!opts.land;
+    p.__reviewId = opts.reviewId; p.__sdkHello = false;
     document.body.appendChild(p);
     document.body.style.overflow = 'hidden';
     player = p;
@@ -2558,10 +2603,11 @@
     if (!d || d.plair !== 1 || !player || !e.source || e.source !== frameWin()) return;
     var g = player.__g;
     if (d.type === 'hello') return sdkHello(g);
-    if (d.type === 'score') return sdkScore(g, Number(d.value), !!d.lower);
+    if (d.type === 'score' && typeof d.value === 'number' && isFinite(d.value)) return sdkScore(g, d.value, !!d.lower);
   });
 
   function sdkHello(g) {
+    player.__sdkHello = true;
     var t = player && player.querySelector('[data-board]');
     if (t && !player.__preview) t.hidden = false;
     if (player.__preview) { scorePanel(UI("<p class=\"g-score-h good\">PLAIR SDK connected</p>", "<p class=\"g-score-h good\">PLAIR SDK подключён</p>") +
@@ -2586,6 +2632,11 @@
   function sdkScore(g, v, lower) {
     if (!isFinite(v)) return;
     if (player.__preview) {
+      if (!player.__sdkHello) return;
+      if (player.__reviewId !== undefined) {
+        var item = review.find(function (it) { return it.id === player.__reviewId && it.url === g.url; });
+        if (item) { item.scoreTested = true; if ($('r-list')) drawReview(pending); }
+      } else if (sub && sub.url === g.url && $('s-sdk')) { sub.scoreTested = true; drawSdk('ready'); syncGo(); }
       scorePanel(UI("<p class=\"g-score-h good\">Score received: ", "<p class=\"g-score-h good\">Получен результат: ") + num(v) + '</p>' +
         UI("<p class=\"g-score-note\">In the feed it goes to the leaderboard. Your game is ready for challenges.</p>", "<p class=\"g-score-note\">В ленте результат попадёт в таблицу рекордов. Ваша игра готова к вызовам друзьям.</p>"), 8000);
       return;
