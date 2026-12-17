@@ -2507,6 +2507,7 @@
     var f = document.createElement('iframe');
     f.src = g.url;
     f.title = g.title;
+    f.allowFullscreen = true;
     f.allow = 'fullscreen; autoplay; gamepad; accelerometer; gyroscope; magnetometer; xr-spatial-tracking';
     f.setAttribute('sandbox',
       'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-forms allow-modals allow-orientation-lock');
@@ -2537,34 +2538,43 @@
     }, 7000);
   }
 
+  function syncFullscreenButton() {
+    if (!player) return;
+    var button = player.querySelector('[data-full]');
+    if (!button) return;
+    var active = !!(document.fullscreenElement || document.webkitFullscreenElement || player.classList.contains('is-expanded'));
+    button.setAttribute('aria-label', active ? UI("Exit fullscreen", "Выйти из полноэкранного режима") : UI("Fill the screen", "На весь экран"));
+    button.setAttribute('aria-pressed', String(active));
+  }
+
   function goFull() {
     var target = player;
     if (!target) return;
     var active = document.fullscreenElement || document.webkitFullscreenElement;
     var request = target.requestFullscreen || target.webkitRequestFullscreen;
-    var exit = document.exitFullscreen || document.webkitExitFullscreen;
-    function failed() { toast(UI("Fullscreen is unavailable in this browser.", "Полноэкранный режим недоступен в этом браузере.")); }
+    var exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+    function expand() {
+      if (player !== target || document.fullscreenElement || document.webkitFullscreenElement) return;
+      target.classList.add('is-expanded');
+      syncFullscreenButton();
+    }
+    if (target.classList.contains('is-expanded')) {
+      target.classList.remove('is-expanded'); syncFullscreenButton(); return;
+    }
     try {
-      var result;
       if (active) {
-        if (!exit) return failed();
-        result = exit.call(document);
-      } else {
-        if (!request) return failed();
-        result = request.call(target);
-      }
-      if (result && result.catch) result.catch(failed);
-    } catch (e) { failed(); }
+        if (exit) {
+          var leaving = exit.call(document);
+          if (leaving && leaving.catch) leaving.catch(function () {});
+        }
+      } else if (request) {
+        var result = request.call(target);
+        if (result && result.catch) result.catch(expand);
+        else setTimeout(expand, 350); // WebKit can return no promise.
+      } else expand();
+    } catch (e) { if (!active) expand(); }
   }
 
-  function syncFullscreenButton() {
-    if (!player) return;
-    var button = player.querySelector('[data-full]');
-    if (!button) return;
-    var active = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    button.setAttribute('aria-label', active ? UI("Exit fullscreen", "Выйти из полноэкранного режима") : UI("Fill the screen", "На весь экран"));
-    button.setAttribute('aria-pressed', String(active));
-  }
   document.addEventListener('fullscreenchange', syncFullscreenButton);
   document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
@@ -2842,7 +2852,7 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { if (document.fullscreenElement || document.webkitFullscreenElement) return; if (player) quit(); else shut(); return; }
+    if (e.key === 'Escape') { if (document.fullscreenElement || document.webkitFullscreenElement) return; if (player && player.classList.contains('is-expanded')) { goFull(); return; } if (player) quit(); else shut(); return; }
     if (player || open) return;
     var t = e.target;
     if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;

@@ -316,6 +316,13 @@ a.g-auth-btn{text-decoration:none}
 
 /* ── проигрыватель ──────────────────────────────────────── */
 .g-player{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column}
+.g-player.is-expanded{height:100vh;height:100dvh;overflow:hidden}
+.g-player.is-expanded .g-bar{position:absolute;top:0;left:0;right:0;z-index:6;
+  pointer-events:none;background:transparent;border:0}
+.g-player.is-expanded .g-bar button{pointer-events:auto;background:rgba(15,18,16,.8);color:white}
+.g-player.is-expanded .g-bar strong,.g-player.is-expanded .g-share,
+.g-player.is-expanded .g-trophy,.g-player.is-expanded .g-sp{display:none}
+.g-player.is-expanded .g-stage{padding-bottom:0}
 .g-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;
   padding-top:calc(10px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line)}
 .g-bar strong{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:-.02em;
