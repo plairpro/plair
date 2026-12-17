@@ -2997,6 +2997,10 @@
       games = list;
       renderFilters();
       renderFeed();
+      // У новых игр нет локальных счётчиков до загрузки с сервера.
+      loadCounts().then(function (got) {
+        if (got && order === 'hot') renderFeed();
+      });
     }).catch(function () {});
   }
 
