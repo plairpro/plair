@@ -237,8 +237,8 @@
         games.forEach(function (g) {
           var c = d.counts[g.id] || { plays: 0, likes: 0, comments: 0 };   // новая игра — пока нули
           g.plays = c.plays; g.likes = c.likes; g.comments = c.comments;
-          if (!g.boost) g.boost = { plays: (SHOW_X.plays - 1) * (Number(c.plays) || 0),
-                                    likes: (SHOW_X.likes - 1) * (Number(c.likes) || 0) };
+          if (!g.boost) g.boost = { plays: Number(c.plays) > 0 ? displayBonus(g.id, 'plays') : 0,
+                                    likes: Number(c.likes) > 0 ? displayBonus(g.id, 'likes') : 0 };
           g.shares = c.shares || 0; g.saves = c.saves || 0; g.seconds = c.seconds || 0; g.skips = c.skips || 0;
           drawNums(g); drawLike(g);
         });
@@ -1922,10 +1922,16 @@
 
   /* Число рядом со значком: запуски, лайки, комментарии, сохранения.
      Пишем всегда, и ноль тоже, — чтобы было видно, что тут считают. */
-  /* Витринные числа: множитель для запусков и лайков на карточке (сейчас 1 — без прибавки).
-     Прибавка считается один раз при загрузке страницы, поэтому свой лайк
-     добавляет к числу 1, а не 10. Популярность и база — по настоящим числам. */
-  var SHOW_X = { plays: 10, likes: 10 };
+  /* Витринная прибавка 1–9 для ненулевых запусков и лайков.
+     Псевдослучайна для пары игра/счётчик и стабильна между загрузками.
+     Новые действия добавляют 1. Популярность и база используют реальные числа. */
+  function displayBonus(id, kind) {
+    var key = 'plair-display-v2:' + id + ':' + kind, hash = 2166136261;
+    for (var i = 0; i < key.length; i++) {
+      hash = Math.imul(hash ^ key.charCodeAt(i), 16777619) >>> 0;
+    }
+    return 1 + hash % 9;
+  }
   function shown(g, k) {
     if (!countsKnown && g[k] == null) return '';   // числа ещё не пришли — не рисуем нули
     return (Number(g[k]) || 0) + ((g.boost && g.boost[k]) || 0);
