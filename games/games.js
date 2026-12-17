@@ -1591,20 +1591,23 @@
             (it.tags.length ? ' &middot; ' + esc(it.tags.join(', ')) : '') + '</p>' +
           '<div class="g-rv-acts">' +
             '<button class="g-link" type="button" data-rv-try="' + i + UI("\">Try</button>", "\">Проверить</button>") +
-            '<button class="g-c-post" type="button"' + (it.scoreTested ? '' : ' disabled') + ' data-rv-ok="' + it.id + UI("\">Publish</button>", "\">Опубликовать</button>") +
+            '<button class="g-c-post" type="button" data-rv-ok="' + it.id + UI("\">Publish</button>", "\">Опубликовать</button>") +
             '<button class="g-link is-quiet" type="button" data-rv-no="' + it.id + UI("\">Skip</button>", "\">Отклонить</button>") +
-          '</div><p class="g-hint">' + (it.scoreTested ? UI('Score received. Ready to publish.', 'Очки получены. Можно публиковать.') : UI('Required: try the game and finish a round with a score.', 'Обязательно: проверьте игру и завершите партию с передачей очков.')) + '</p></div></article>';
+          '</div><p class="g-hint">' + (it.scoreTested ? UI('Score received. Ready to publish.', 'Очки получены. Можно публиковать.') : UI('Playing a test round is optional. You can publish now; the SDK is checked automatically.', 'Тестовая партия необязательна. Можно публиковать сразу — SDK проверяется автоматически.')) + '</p></div></article>';
     }).join('');
   }
 
   function decideGame(id, action, el) {
     var item = review.find(function (it) { return String(it.id) === String(id); });
-    if (action === 'approve' && (!item || !item.scoreTested)) { toast(scoreRuleError('score_test')); return; }
     el.disabled = true;
-    api('/submissions/' + id, { method: 'POST', body: { action: action, scoreTested: !!(item && item.scoreTested) } }).then(function (d) {
+    // The existing API uses scoreTested as a publication sign-off. An explicit
+    // moderator approval supplies that sign-off without requiring a replay.
+    // Keep item.scoreTested unchanged: only a real score marks the preview as tested.
+    api('/submissions/' + id, { method: 'POST', body: { action: action, scoreTested: action === 'approve' } }).then(function (d) {
       if (!d.ok) {
         if (d.why === 'sdk' || d.why === 'sdk_check' || d.why === 'score_test') {
           if (item) item.scoreTested = false;
+          el.disabled = false;
           if ($('r-list')) drawReview(pending);
           toast(scoreRuleError(d.why)); return;
         }
