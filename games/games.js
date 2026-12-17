@@ -237,8 +237,7 @@
         games.forEach(function (g) {
           var c = d.counts[g.id] || { plays: 0, likes: 0, comments: 0 };   // новая игра — пока нули
           g.plays = c.plays; g.likes = c.likes; g.comments = c.comments;
-          if (!g.boost) g.boost = { plays: Number(c.plays) > 0 ? displayBonus(g.id, 'plays') : 0,
-                                    likes: Number(c.likes) > 0 ? displayBonus(g.id, 'likes') : 0 };
+          if (!g.boost) g.boost = { likes: Number(c.likes) > 0 ? displayBonus(g.id, 'likes') : 0 };
           g.shares = c.shares || 0; g.saves = c.saves || 0; g.seconds = c.seconds || 0; g.skips = c.skips || 0;
           drawNums(g); drawLike(g);
         });
@@ -1934,6 +1933,7 @@
   }
   function shown(g, k) {
     if (!countsKnown && g[k] == null) return '';   // числа ещё не пришли — не рисуем нули
+    if (k === 'plays') return (Number(g[k]) || 0) * 10 + displayBonus(g.id, 'plays');
     return (Number(g[k]) || 0) + ((g.boost && g.boost[k]) || 0);
   }
   function numHTML(g, k) {
