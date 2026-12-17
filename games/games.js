@@ -2992,6 +2992,11 @@
           for (var k in p) if (k !== 'id' && k !== 'patch') g[k] = p[k];
         });
       });
+      // Authors manually confirmed by the site owner for these existing games.
+      var confirmedAuthors = { 'muskrat-hat': 'plairpro', 'market': 'plairpro' };
+      list.forEach(function (g) {
+        if (confirmedAuthors[g.id] && confirmedAuthors[g.id] === g.by) g.verified = true;
+      });
       list = list.map(I18N.game);
       list.sort(byDate);
       return list;
