@@ -704,7 +704,7 @@
           UI("(for example <code>name.github.io/my-game</code>).</li>", "(например, <code>name.github.io/my-game</code>).</li>") +
         UI("<li>Check the title, the line about it and the cover the page found. Change anything you like. ", "<li>Проверьте название, описание и найденную обложку. При необходимости измените их. ") +
           UI("<b>A cover is required</b> &mdash; without one the game cannot be sent.</li>", "<b>Обложка обязательна</b> — без неё отправить игру нельзя.</li>") +
-        UI("<li>Connect the PLAIR score script, open <b>Try it in the player</b> and finish a round. A numeric score must be received before sending.</li>", "<li>Подключите скрипт очков PLAIR, нажмите <b>Открыть в плеере</b> и завершите партию. Перед отправкой нужно получить числовой результат.</li>") +
+        UI("<li>Connect the PLAIR score script, open <b>Test scores in the player</b> and finish a round. A numeric score must be received before sending.</li>", "<li>Подключите скрипт очков PLAIR, нажмите <b>Проверить очки в плеере</b> и завершите партию. Перед отправкой нужно получить числовой результат.</li>") +
         UI("<li>Press <b>Send for review</b>. We look at every game by hand, usually within a day, ", "<li>Нажмите <b>Отправить на проверку</b>. Мы проверяем каждую игру вручную, обычно в течение дня, ") +
           UI("and then it appears at the top of the feed.</li>", "после чего она появляется в начале ленты.</li>") +
       '</ol>' +
@@ -760,7 +760,7 @@
       UI("<p>Find the code that finishes a round or shows the result screen. Add:</p><pre><code>PLAIR.score(finalScore);</code></pre><p>Replace <code>finalScore</code> with your game’s numeric score variable. Call it once when a round ends, including a loss. Zero is a valid result. Adding only the SDK tag is not enough; do not send a fixed test number on startup.</p>", "<p>Найдите в коде завершение партии или показ экрана результатов. Добавьте туда:</p><pre><code>PLAIR.score(finalScore);</code></pre><p>Замените <code>finalScore</code> на переменную с числовым результатом вашей игры. Вызывайте передачу один раз в конце партии, в том числе при проигрыше. Ноль — допустимый результат. Одного подключения скрипта недостаточно; отправлять постоянное тестовое число при запуске нельзя.</p>") +
       UI("<p>For a timed game where less is better, send the elapsed seconds instead:</p><pre><code>PLAIR.score(elapsedSeconds, { lowerIsBetter: true });</code></pre><p>Replace <code>elapsedSeconds</code> with your timer’s numeric value. If your game has no score yet, define a meaningful result first: points, time, distance or completed tasks.</p>", "<p>Для игры на время, где меньше — лучше, передавайте время прохождения в секундах:</p><pre><code>PLAIR.score(elapsedSeconds, { lowerIsBetter: true });</code></pre><p>Замените <code>elapsedSeconds</code> на числовое значение вашего таймера. Если результата в игре пока нет, сначала добавьте понятный показатель: баллы, время, расстояние или число выполненных заданий.</p>") +
       UI("<h4>3. Publish the game and complete the test</h4>", "<h4>3. Опубликуйте игру и пройдите проверку</h4>") +
-      UI("<ol><li>Save your changes and publish them on the game’s hosting. A local file or an unbuilt source file is not enough.</li><li>On PLAIR, press the green <b>+</b> and paste the link to the game. Press <b>Check again</b> if the form was already open.</li><li>Wait for <b>Script found</b>, then press <b>Try it in the player</b>.</li><li>Play a round to the end. You must receive both <b>PLAIR SDK connected</b> and <b>Score received</b>. The connection message alone does not pass the test.</li><li>Close the player. The form must show <b>Score test passed</b>. <b>Send for review</b> becomes available once the cover and ownership checks also pass.</li></ol>", "<ol><li>Сохраните изменения и опубликуйте их на хостинге игры. Локального файла или исходника без новой сборки недостаточно.</li><li>На PLAIR нажмите зелёный <b>+</b> и вставьте ссылку на игру. Если форма уже открыта, нажмите <b>Проверить ещё раз</b>.</li><li>Дождитесь сообщения <b>Скрипт найден</b> и нажмите <b>Открыть в плеере</b>.</li><li>Сыграйте партию до конца. Нужно получить оба сообщения: <b>PLAIR SDK подключён</b> и <b>Получен результат</b>. Одного сообщения о подключении недостаточно.</li><li>Закройте плеер. В форме должно появиться <b>Проверка пройдена</b>. Кнопка <b>Отправить на проверку</b> станет доступна, когда также будут готовы обложка и подтверждение авторства.</li></ol>") +
+      UI("<ol><li>Save your changes and publish them on the game’s hosting. A local file or an unbuilt source file is not enough.</li><li>On PLAIR, press the green <b>+</b> and paste the link to the game. Press <b>Check again</b> if the form was already open.</li><li>Wait for <b>Script found</b>, then press <b>Test scores in the player</b>.</li><li>Play a round to the end. You must receive both <b>PLAIR SDK connected</b> and <b>Score received</b>. The connection message alone does not pass the test.</li><li>Close the player. The form must show <b>Score test passed</b>. <b>Send for review</b> becomes available once the cover and ownership checks also pass.</li></ol>", "<ol><li>Сохраните изменения и опубликуйте их на хостинге игры. Локального файла или исходника без новой сборки недостаточно.</li><li>На PLAIR нажмите зелёный <b>+</b> и вставьте ссылку на игру. Если форма уже открыта, нажмите <b>Проверить ещё раз</b>.</li><li>Дождитесь сообщения <b>Скрипт найден</b> и нажмите <b>Проверить очки в плеере</b>.</li><li>Сыграйте партию до конца. Нужно получить оба сообщения: <b>PLAIR SDK подключён</b> и <b>Получен результат</b>. Одного сообщения о подключении недостаточно.</li><li>Закройте плеер. В форме должно появиться <b>Проверка пройдена</b>. Кнопка <b>Отправить на проверку</b> станет доступна, когда также будут готовы обложка и подтверждение авторства.</li></ol>") +
       UI("<p>The game must run inside the PLAIR player: opening it separately cannot complete this test. Preview scores are not added to public leaderboards. Before publication the moderator independently plays a round and verifies the score; the author’s test does not replace moderation.</p>", "<p>Игра должна работать внутри плеера PLAIR: запуск в отдельной вкладке не проходит эту проверку. Тестовые очки из предпросмотра не записываются в публичную таблицу рекордов. Перед публикацией модератор самостоятельно завершает партию и проверяет результат; проверка автора не заменяет модерацию.</p>") +
       UI("<h4>If the test fails</h4><ul><li><b>Script not found:</b> check that the tag is in the hosted HTML and the latest version is deployed, then check again.</li><li><b>Connected, but no score:</b> make sure <code>PLAIR.score(...)</code> is called at the actual end of a round with a finite number, not text, <code>undefined</code> or <code>NaN</code>.</li><li><b>Game does not open in the player:</b> allow embedding from <code>https://plair.pro</code> and <code>https://www.plair.pro</code> in your hosting settings.</li></ul>", "<h4>Если проверка не проходит</h4><ul><li><b>Скрипт не найден:</b> проверьте тег в HTML на хостинге, дождитесь публикации новой версии и повторите проверку.</li><li><b>SDK подключён, но очков нет:</b> убедитесь, что <code>PLAIR.score(...)</code> вызывается при реальном завершении партии и получает конечное число, а не текст, <code>undefined</code> или <code>NaN</code>.</li><li><b>Игра не открывается в плеере:</b> разрешите встраивание с <code>https://plair.pro</code> и <code>https://www.plair.pro</code> в настройках хостинга.</li></ul>") +
       UI("<h4>Optional: show a friend’s challenge in the game</h4><p><code>PLAIR.onChallenge(c =&gt; &hellip; c.score, c.name)</code> lets you show the target score and name in your interface. This is optional; the SDK and score delivery above are mandatory.</p>", "<h4>Необязательно: покажите вызов друга внутри игры</h4><p><code>PLAIR.onChallenge(c =&gt; &hellip; c.score, c.name)</code> позволяет показать цель и имя друга в интерфейсе. Эта возможность необязательна; подключение SDK и передача очков выше — обязательны.</p>") +
@@ -1116,8 +1116,13 @@
           '<div class="g-own-code"><code>' + SDK_LINE + UI("</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Copy</button></div>", "</code><button type=\"button\" class=\"g-link\" data-sdk-copy>Скопировать</button></div>") +
           UI("<p class=\"g-hint\">and call <code>PLAIR.score(points)</code> when a round ends. ", "<p class=\"g-hint\">и вызывайте <code>PLAIR.score(points)</code> в конце партии. ") +
             UI("<button type=\"button\" class=\"g-link\" data-how-add data-how-at=\"how-scores\">How it works</button></p></div>", "<button type=\"button\" class=\"g-link\" data-how-add data-how-at=\"how-scores\">Как это работает</button></p></div>") +
-        '<p class="g-hint" id="s-sdk" role="status" aria-live="polite">' +
-          UI("Required: connect the SDK, open the player and finish a round to send a score.", "Обязательно: подключите SDK, откройте плеер и завершите партию с передачей очков.") + '</p>' +
+        '<div class="g-own" id="s-score-test">' +
+          '<span class="g-own-h">' + UI("Test score delivery in PLAIR", "Проверка очков в плеере PLAIR") + '</span>' +
+          '<p class="g-hint">' + UI("Press the button below and finish a round. This check only counts in the PLAIR player opened from this form, not on the game’s own page.", "Нажмите кнопку ниже и завершите партию. Проверка засчитывается только в плеере PLAIR, открытом из этой формы, а не на странице самой игры.") + '</p>' +
+          btn('s-try', UI("Test scores in the player", "Проверить очки в плеере")) +
+          '<p class="g-hint" id="s-sdk" role="status" aria-live="polite">' +
+            UI("Required: connect the SDK, open the player and finish a round to send a score.", "Обязательно: подключите SDK, откройте плеер и завершите партию с передачей очков.") + '</p>' +
+        '</div>' +
         btn('s-go', UI("Send for review", "Отправить на проверку")) +
         '<p class="g-hint" id="f-msg"></p>' +
       '</div>');
@@ -1181,11 +1186,10 @@
         msg.textContent = UI("Nothing opens at ", "Не удалось открыть ") + url + UI(". Check the link — for GitHub, Pages has to be on.", ". Проверьте ссылку — для GitHub нужно включить Pages.");
       } else if (pg.status === 200) {
         msg.className = 'g-hint good';
-        msg.innerHTML = UI("Found it. <button type=\"button\" class=\"g-link\" id=\"s-try\">Try it in the player</button>", "Игра найдена. <button type=\"button\" class=\"g-link\" id=\"s-try\">Открыть в плеере</button>");
+        msg.textContent = UI("Game found. Test score delivery in the PLAIR player below.", "Игра найдена. Проверьте передачу очков в плеере PLAIR ниже.");
       } else {
         msg.className = 'g-hint';
-        msg.innerHTML = UI("This site does not let us peek inside, so fill in the title yourself. ", "Сайт не разрешает прочитать страницу. Заполните название вручную. ") +
-          UI("<button type=\"button\" class=\"g-link\" id=\"s-try\">Try it in the player</button>", "<button type=\"button\" class=\"g-link\" id=\"s-try\">Открыть в плеере</button>");
+        msg.textContent = UI("This site does not let us peek inside, so fill in the title yourself. Test score delivery in the PLAIR player below.", "Сайт не разрешает прочитать страницу. Заполните название вручную и проверьте передачу очков в плеере PLAIR ниже.");
       }
       if (!title.value.trim()) {
         var fallback = (new URL(url).pathname.split('/').filter(Boolean).pop() || '').replace(/[-_]+/g, ' ');
@@ -1220,6 +1224,8 @@
   /* Кнопка отправки живёт, только если игра не тяжелее предела и
      автор показал, что она его. */
   function syncGo() {
+    var preview = $('s-try');
+    if (preview) preview.disabled = !sub || !sub.url || normGameUrl($('s-url').value) !== sub.url;
     var go = $('s-go');
     if (go) go.disabled = !sub || normGameUrl($('s-url').value) !== sub.url ||
       !!((sub.weight && sub.weight.over) || !sub.verified || !sub.sdk || !sub.scoreTested || !(sub.cover || sub.coverData));
@@ -1619,7 +1625,7 @@
     if ((el = t.closest('#s-again'))) { submitSheet(); return; }
     if ((el = t.closest('#s-try'))) {
       var u = normGameUrl($('s-url') && $('s-url').value);
-      if (u) play({ id: 'try', title: ($('s-title') && $('s-title').value.trim()) || UI("Preview", "Предпросмотр"), url: u },
+      if (u && sub && u === sub.url) play({ id: 'try', title: ($('s-title') && $('s-title').value.trim()) || UI("Preview", "Предпросмотр"), url: u },
                   { noHash: true, preview: true });
       return;
     }
