@@ -2509,6 +2509,13 @@
     f.title = g.title;
     f.allowFullscreen = true;
     f.allow = 'fullscreen; autoplay; gamepad; accelerometer; gyroscope; magnetometer; xr-spatial-tracking';
+    // Strings uses camera-based hand tracking. The browser still asks the player for permission.
+    try {
+      var cameraGame = new URL(g.url, location.href);
+      if (cameraGame.origin === 'https://plairpro.github.io' && /^\/strings\/?$/.test(cameraGame.pathname)) {
+        f.allow += '; camera';
+      }
+    } catch (_) {}
     f.setAttribute('sandbox',
       'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-forms allow-modals allow-orientation-lock');
     stage.appendChild(f);
