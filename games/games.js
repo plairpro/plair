@@ -2664,13 +2664,17 @@
     }
   }
 
-  function scorePanel(html, hideAfter) {
+  // Results are saved for the trophy button. Never cover the game automatically.
+  function scorePanel(html) {
+    if (player) player.__scoreHtml = html;
+  }
+
+  function openScorePanel(html) {
     var box = player && player.querySelector('#g-score');
     if (!box) return;
     box.innerHTML = UI("<button class=\"g-score-x\" type=\"button\" data-score-close aria-label=\"Hide\">&times;</button>", "<button class=\"g-score-x\" type=\"button\" data-score-close aria-label=\"Скрыть\">&times;</button>") + html;
-    box.hidden = false;
     clearTimeout(scoreTimer);
-    if (hideAfter) scoreTimer = setTimeout(function () { if (!box.matches(':hover, :focus-within')) box.hidden = true; }, hideAfter);
+    box.hidden = false;
   }
 
   function sdkScore(g, v, lower) {
@@ -2744,21 +2748,25 @@
   }
 
   function showBoard(g) {
-    scorePanel(UI("<p class=\"g-score-h\">Leaderboard</p><p class=\"g-score-note busy\">Loading&hellip;</p>", "<p class=\"g-score-h\">Таблица рекордов</p><p class=\"g-score-note busy\">Загрузка&hellip;</p>"));
+    var target = player, request = {};
+    if (!target) return;
+    target.__boardRequest = request;
+    function current() { return player === target && target.__boardRequest === request && !target.querySelector('#g-score').hidden; }
+    openScorePanel(UI("<p class=\"g-score-h\">Leaderboard</p><p class=\"g-score-note busy\">Loading&hellip;</p>", "<p class=\"g-score-h\">Таблица рекордов</p><p class=\"g-score-note busy\">Загрузка&hellip;</p>"));
     api('/board?game=' + encodeURIComponent(g.id) + '&visitor=' + visitor()).then(function (d) {
-      if (!player || player.__g !== g) return;
+      if (!current()) return;
       if (!d.ok) throw new Error('board');
       var rows = d.top.map(function (r, i) {
         return '<li class="' + (r.me ? 'is-me' : '') + '"><span>' + (i + 1) + '</span><b>' + esc(r.name) + '</b><i>' + num(r.best) + '</i></li>';
       }).join('');
       var me = d.mine && !d.top.some(function (r) { return r.me; })
         ? '<li class="is-me"><span>' + d.mine.rank + UI("</span><b>You</b><i>", "</span><b>Вы</b><i>") + num(d.mine.best) + '</i></li>' : '';
-      scorePanel(UI("<p class=\"g-score-h\">Leaderboard &middot; ", "<p class=\"g-score-h\">Таблица рекордов &middot; ") + d.total + I18N.count(d.total, 'player', 'players', ['игрок', 'игрока', 'игроков']) + '</p>' +
+      openScorePanel(UI("<p class=\"g-score-h\">Leaderboard &middot; ", "<p class=\"g-score-h\">Таблица рекордов &middot; ") + d.total + I18N.count(d.total, 'player', 'players', ['игрок', 'игрока', 'игроков']) + '</p>' +
         (rows ? '<ol class="g-board">' + rows + me + '</ol>' : UI("<p class=\"g-score-note\">No scores yet &mdash; finish a round to be first.</p>", "<p class=\"g-score-note\">Пока нет результатов — завершите партию первым.</p>")) +
         '<p class="g-score-note">' + (d.lower ? UI("Lower is better. ", "Меньше — лучше. ") : '') + UI("Best score per signed-in player.", "Лучший результат каждого вошедшего игрока.") +
           (meUser ? '' : UI(" Sign in with Google to get on the board.", " Войдите через Google, чтобы попасть в таблицу.")) + '</p>' +
         (meUser ? '' : UI("<div class=\"g-score-acts\"><button class=\"g-c-post\" type=\"button\" data-score-signin>Sign in</button></div>", "<div class=\"g-score-acts\"><button class=\"g-c-post\" type=\"button\" data-score-signin>Войти</button></div>")));
-    }).catch(function () { scorePanel(UI("<p class=\"g-score-note bad\">The leaderboard did not load.</p>", "<p class=\"g-score-note bad\">Не удалось загрузить таблицу рекордов.</p>"), 4000); });
+    }).catch(function () { if (!current()) return; openScorePanel(UI("<p class=\"g-score-note bad\">The leaderboard did not load.</p>", "<p class=\"g-score-note bad\">Не удалось загрузить таблицу рекордов.</p>"), 4000); });
   }
 
   function makeDuel(g, best) {
@@ -2785,10 +2793,14 @@
       accountSheet(UI("Sign in to save your best scores and get on leaderboards.", "Войдите, чтобы сохранять рекорды и попадать в таблицы лидеров."));
       return;
     }
-    if (el.hasAttribute('data-score-close')) { player.querySelector('#g-score').hidden = true; return; }
+    if (el.hasAttribute('data-score-close')) { player.__boardRequest = null; player.querySelector('#g-score').hidden = true; return; }
     if (el.hasAttribute('data-duel-make')) { makeDuel(g, el.getAttribute('data-duel-make')); return; }
     var box = player.querySelector('#g-score');
-    if (el.classList.contains('g-trophy') && box && !box.hidden && box.querySelector('.g-board')) { box.hidden = true; return; }
+    if (el.classList.contains('g-trophy')) {
+      player.__boardRequest = null;
+      if (box && !box.hidden) { box.hidden = true; return; }
+      if (player.__scoreHtml) { openScorePanel(player.__scoreHtml); return; }
+    }
     showBoard(g);
   });
 
